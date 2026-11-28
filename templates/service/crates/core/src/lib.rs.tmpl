@@ -1,0 +1,68 @@
+//! The operations behind {{name}}. The HTTP server is one consumer of these;
+//! a test, a CLI or an AI agent can call the same functions directly.
+
+/// A display name that has already been checked. The field is private, so the
+/// only way to get a `Name` is through `Name::parse`: code that holds one never
+/// has to check it again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Name(String);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NameError {
+    Empty,
+    TooLong,
+    NotPrintable,
+}
+
+impl std::fmt::Display for NameError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            NameError::Empty => "the name is empty",
+            NameError::TooLong => "the name is longer than 64 characters",
+            NameError::NotPrintable => "the name contains control characters",
+        })
+    }
+}
+
+impl Name {
+    pub fn parse(raw: &str) -> Result<Self, NameError> {
+        let t = raw.trim();
+        if t.is_empty() {
+            return Err(NameError::Empty);
+        }
+        if t.chars().count() > 64 {
+            return Err(NameError::TooLong);
+        }
+        if t.chars().any(char::is_control) {
+            return Err(NameError::NotPrintable);
+        }
+        Ok(Name(t.to_string()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// The service's one operation: greet someone by name.
+pub fn greet(name: &Name) -> String {
+    format!("Hello, {}. Welcome to the New Internet.", name.as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn greets_a_valid_name() {
+        let n = Name::parse("  Ada ").unwrap();
+        assert_eq!(greet(&n), "Hello, Ada. Welcome to the New Internet.");
+    }
+
+    #[test]
+    fn rejects_bad_names() {
+        assert_eq!(Name::parse(""), Err(NameError::Empty));
+        assert_eq!(Name::parse(&"x".repeat(65)), Err(NameError::TooLong));
+        assert_eq!(Name::parse("a\u{7}b"), Err(NameError::NotPrintable));
+    }
+}

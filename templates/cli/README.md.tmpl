@@ -1,0 +1,28 @@
+# {{name}}
+
+A command-line app made with `newinternet new cli {{name}}`.
+
+```sh
+cargo run -p {{name}} -- "hello new internet"   # 1 lines, 3 words, 18 characters
+cargo test                                      # run the tests
+newinternet check                               # run the playbook's gates
+```
+
+## How it is laid out
+
+- `crates/core`: the operations. Each feature is a plain function here first, with a test, so
+  the app, the tests and an AI agent can all call it.
+- `crates/cli`: the program you run. It reads input, calls an operation, prints the result, and
+  chooses the memory allocator (rusty_alloc) exactly once.
+
+## Building it with an AI coding tool
+
+Install the Agent Skill or plugin first (see the building-the-new-internet README), then ask your
+tool for features in plain words, for example:
+
+> Using the building-the-new-internet skill, add an operation to `crates/core` that returns the
+> five most common words, with a test, and a `--top` flag in the CLI that prints them. Keep
+> `newinternet check` passing.
+
+After each change, run `cargo test` and `newinternet check`. Every failure prints a one-line fix
+you can paste back to your AI.

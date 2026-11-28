@@ -1,0 +1,34 @@
+# {{name}}
+
+A small HTTP service made with `newinternet new service {{name}}`.
+
+```sh
+cargo run -p {{name}}-server            # listens on http://127.0.0.1:8080
+curl http://127.0.0.1:8080/health       # ok
+curl "http://127.0.0.1:8080/hello?name=Ada"
+cargo test                              # includes a test over a real socket
+newinternet check                       # run the playbook's gates
+```
+
+## Configuration
+
+Read from environment variables only:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BIND` | `127.0.0.1:8080` | address to listen on |
+| `APP_ENV` | (development) | `production` turns on the production rules |
+| `APP_SEAL_KEY` | none | required in production; the service refuses to start without it and never generates one |
+
+## How it is laid out
+
+- `crates/core`: the operations (`Name::parse`, `greet`). Every feature starts here, with a test.
+- `crates/server`: configuration, routing and the HTTP server; `src/main.rs` chooses the memory
+  allocator. `tests/http.rs` talks to a real server over a real socket.
+
+## Next steps
+
+- Store data: follow the lesson `sync-01` (`newinternet learn show sync-01`) to add SpaceDB.
+- Sign people in without passwords: follow `sign-in-01`.
+- Deploy: hosting on the MATA network is in Preview; until it opens, run this on a host of your
+  choice (see the playbook's deploy page).

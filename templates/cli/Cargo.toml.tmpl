@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+# Versions live here, once. Add more with `cargo add <crate>` inside a crate folder,
+# then move the line here if more than one crate needs it.
+[workspace.dependencies]
+{{name}}-core = { path = "crates/core" }
+rusty_alloc-api = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

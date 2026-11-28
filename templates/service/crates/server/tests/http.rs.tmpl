@@ -1,0 +1,30 @@
+//! Starts the real server on a real socket (port 0 picks a free one) and talks
+//! to it over TCP, the way a client in production would.
+
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+
+fn get(addr: std::net::SocketAddr, path: &str) -> String {
+    let mut s = TcpStream::connect(addr).expect("connect");
+    write!(s, "GET {path} HTTP/1.1\r\nhost: test\r\n\r\n").expect("write");
+    let mut out = String::new();
+    s.read_to_string(&mut out).expect("read");
+    out
+}
+
+#[test]
+fn health_and_hello_over_a_real_socket() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    std::thread::spawn(move || {{crate}}_server::serve(listener));
+
+    let health = get(addr, "/health");
+    assert!(health.starts_with("HTTP/1.1 200"), "{health}");
+    assert!(health.ends_with("ok"));
+
+    let hello = get(addr, "/hello?name=Ada");
+    assert!(hello.contains("Hello, Ada."), "{hello}");
+
+    let missing = get(addr, "/nope");
+    assert!(missing.starts_with("HTTP/1.1 404"), "{missing}");
+}

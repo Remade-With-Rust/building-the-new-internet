@@ -1,0 +1,26 @@
+// The binary chooses the memory allocator, exactly once. rusty_alloc is pure
+// Rust, and a memory bug becomes a visible crash instead of silent corruption.
+#[global_allocator]
+static GLOBAL_ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
+
+use std::io::Read;
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    // Text comes from the arguments, or from standard input when there are none.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let text = if args.is_empty() {
+        let mut buf = String::new();
+        if let Err(e) = std::io::stdin().read_to_string(&mut buf) {
+            eprintln!("{{name}}: could not read standard input: {e}");
+            return ExitCode::from(2);
+        }
+        buf
+    } else {
+        args.join(" ")
+    };
+
+    let s = {{crate}}_core::summarize(&text);
+    println!("{} lines, {} words, {} characters", s.lines, s.words, s.characters);
+    ExitCode::SUCCESS
+}

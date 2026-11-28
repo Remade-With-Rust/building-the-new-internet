@@ -1,0 +1,13 @@
+[package]
+name = "{{name}}"
+description = "The {{name}} command-line app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+{{name}}-core.workspace = true
+rusty_alloc-api.workspace = true
+
+[lints]
+workspace = true

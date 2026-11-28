@@ -1,0 +1,30 @@
+// The binary chooses the memory allocator, exactly once.
+#[global_allocator]
+static GLOBAL_ALLOC: rusty_alloc_api::RustyAlloc = rusty_alloc_api::RustyAlloc;
+
+use std::net::TcpListener;
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let config = match {{crate}}_server::Config::from_env() {
+        Ok(c) => c,
+        Err(why) => {
+            eprintln!("{{name}}: refusing to start: {why}");
+            return ExitCode::from(2);
+        }
+    };
+    let listener = match TcpListener::bind(&config.bind) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("{{name}}: cannot listen on {}: {e}", config.bind);
+            return ExitCode::from(2);
+        }
+    };
+    println!(
+        "{{name}} listening on http://{} ({} mode). Try /health and /hello?name=Ada",
+        config.bind,
+        if config.production { "production" } else { "development" }
+    );
+    {{crate}}_server::serve(listener);
+    ExitCode::SUCCESS
+}

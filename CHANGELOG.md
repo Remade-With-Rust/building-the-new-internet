@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First version.
+
+- The public playbook in `content/`: stack, architecture, deploy, performance, unsafe, workflow,
+  UI.
+- The Agent Skill in `skills/`, with Claude, Codex and Cursor packaging, generated from
+  `content/` and kept in sync by tests.
+- A catalogue of 71 house crates with fit ratings, sourced measurements and fair alternatives.
+- `newinternet check` with 18 mechanical gates (one opt-in) and 14 manual ones; human, JSON
+  (`newinternet/check@1`) and SARIF 2.1.0 output.
+- `newinternet swap`, `crates`, `gates`, `learn` (list, show, check), `new` (`cli` and
+  `service` templates) and `deploy` (status only).
+- Three tutorial tracks: first app, sign-in with mID, sync with SpaceDB.
+- `action.yml` for GitHub Actions.

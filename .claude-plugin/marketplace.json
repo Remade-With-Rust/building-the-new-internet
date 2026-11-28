@@ -1,0 +1,14 @@
+{
+  "name": "building-the-new-internet",
+  "owner": {
+    "name": "Remade With Rust"
+  },
+  "description": "Build Rust apps for the MATA network: the house playbook as a skill, plus the newinternet CLI that checks your project against it.",
+  "plugins": [
+    {
+      "name": "building-the-new-internet",
+      "source": "./plugin",
+      "description": "The building-the-new-internet playbook: the pure-Rust stack (mID, SpaceDB, rusty_alloc and the house crates), architecture, deploy status and gates. Works best with the newinternet CLI on PATH (cargo install newinternet)."
+    }
+  ]
+}

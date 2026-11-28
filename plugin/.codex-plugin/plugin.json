@@ -1,0 +1,21 @@
+{
+  "name": "building-the-new-internet",
+  "version": "0.1.0",
+  "description": "Build Rust apps, services, libraries and sites for the MATA network: the pure-Rust stack (mID sign-in, SpaceDB storage, rusty_alloc and the house crates), the architecture, honest deploy status, and the gates the newinternet CLI checks.",
+  "author": {
+    "name": "Remade With Rust",
+    "url": "https://github.com/Remade-With-Rust"
+  },
+  "homepage": "https://github.com/Remade-With-Rust/building-the-new-internet",
+  "repository": "https://github.com/Remade-With-Rust/building-the-new-internet",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["rust", "mata", "local-first", "agent-skill", "pure-rust"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Building the New Internet",
+    "shortDescription": "Build Rust apps for the MATA network, checked against the house playbook.",
+    "category": "Coding",
+    "developerName": "Remade With Rust",
+    "websiteUrl": "https://github.com/Remade-With-Rust/building-the-new-internet"
+  }
+}

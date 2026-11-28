@@ -1,0 +1,36 @@
+//! The operations behind {{name}}. Every feature lives here first, as a plain
+//! function, so the command-line app, the tests and an AI agent can all call it.
+//! No allocator, no printing, no reading files: the binary does that.
+
+/// What `summarize` found in a piece of text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Summary {
+    pub lines: usize,
+    pub words: usize,
+    pub characters: usize,
+}
+
+/// Count lines, words and characters in `text`.
+pub fn summarize(text: &str) -> Summary {
+    Summary {
+        lines: text.lines().count(),
+        words: text.split_whitespace().count(),
+        characters: text.chars().count(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_a_short_text() {
+        let s = summarize("hello new internet\nsecond line");
+        assert_eq!(s, Summary { lines: 2, words: 5, characters: 30 });
+    }
+
+    #[test]
+    fn empty_text_is_all_zero() {
+        assert_eq!(summarize(""), Summary { lines: 0, words: 0, characters: 0 });
+    }
+}
