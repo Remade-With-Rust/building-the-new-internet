@@ -300,14 +300,33 @@ fn rusty_alloc_below_the_floor_fails() {
 }
 
 #[test]
-fn upstream_serde_json_fails_and_a_renamed_fork_fails() {
+fn upstream_serde_json_warns_and_strict_fails() {
+    // A warning by default (a first lesson isn't blocked by a [patch] table);
+    // `--strict` fails on any warning.
     let f = Fixture::passing("json");
-    f.manifest(&format!("serde_json = {}\n", dep("serde_json")));
-    assert_fails(&f, "house-json", &[]);
+    f.manifest(&format!(
+        "serde_json = {}
+",
+        dep("serde_json")
+    ));
+    let (code, v) = f.json(&[]);
+    assert_eq!(
+        status(&v, "house-json"),
+        "warn",
+        "house-json should warn: {v:#}"
+    );
+    assert_eq!(code, 0, "a warning alone exits 0");
+    let (code, v) = f.json(&["--strict"]);
+    assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
+    assert_eq!(code, 1, "--strict fails on a warning");
 
     let g = Fixture::passing("json-renamed");
-    g.manifest("serde_json = { package = \"rusty_json_turbo\", version = \"0.3\" }\n");
-    let v = assert_fails(&g, "house-json", &["--no-graph"]);
+    g.manifest(
+        "serde_json = { package = \"rusty_json_turbo\", version = \"0.3\" }
+",
+    );
+    let (_, v) = g.json(&["--no-graph"]);
+    assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
     assert!(v.to_string().contains("renamed"), "{v:#}");
 }
 

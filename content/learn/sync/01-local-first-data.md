@@ -50,7 +50,7 @@ the lesson working:
 
 ```text
   FAIL  no-c-toolchain     cc: a build script compiles C through `cc`, used by blake3 (turn on its `pure` feature: run `cargo add blake3 -F pure` in the crate that depends on it) ...
-  FAIL  house-json         serde_json resolves to upstream crates.io (my-app-core -> spacedb-sdk -> spacedb-crdt -> serde_json)
+  WARN  house-json         serde_json resolves to upstream crates.io (my-app-core -> spacedb-sdk -> spacedb-crdt -> serde_json)
 ```
 
 (and, if `default-features = false` was missed, `allocator-in-binary` and

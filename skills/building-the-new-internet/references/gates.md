@@ -20,7 +20,7 @@ allow = { wasm32-builds = "a server binary; never runs in a browser" }
 | NI004 | `no-allocator-in-library` No library declares the allocator | mechanical | error | G4 |
 | NI005 | `library-installs-allocator` Libraries leave the allocator to the app | mechanical | error | G4 |
 | NI006 | `rusty-alloc-floor` rusty_alloc is at or above its safety floor | mechanical | error | G7 |
-| NI007 | `house-json` JSON goes through the house serde_json fork, across the whole build | mechanical | error | G5 |
+| NI007 | `house-json` JSON goes through the house serde_json fork, across the whole build | mechanical | warning | G5 |
 | NI008 | `house-zlib` Deflate goes through the house zlib fork | mechanical | warning | stack |
 | NI009 | `no-database-client` No database client and no connection string | mechanical | error | deploy |
 | NI010 | `unsafe-has-safety-comment` Every unsafe block says why it is sound | mechanical | error | unsafe |
@@ -91,7 +91,7 @@ rusty_alloc 0.3.2 and earlier are unsound on every target; 0.4.0 fixed three use
 
 rusty_json_turbo is serde_json with the same API and the same output bytes, gated against upstream on every commit, and faster. It must reach every crate in the build, not only your own calls, so it is installed as one `[patch]` table in the workspace root.
 
-Two traps the check catches: renaming the dependency (`serde_json = { package = "rusty_json_turbo" }`) converts only your calls and leaves every other crate on upstream as a different type; and a stale lockfile makes Cargo ignore the patch with only a warning. The check reads the resolved graph, so it reports what the build really uses. For a library-only workspace it is a warning, because a patch binds only the workspace that declares it.
+Two traps the check catches: renaming the dependency (`serde_json = { package = "rusty_json_turbo" }`) converts only your calls and leaves every other crate on upstream as a different type; and a stale lockfile makes Cargo ignore the patch with only a warning. The check reads the resolved graph, so it reports what the build really uses. It is a warning so it never blocks a first project; `newinternet check --strict` (and the CI action's strict mode) treats it as a failure, which is what a shipping app should aim for.
 
 **Fix:** Add `[patch.crates-io] serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "<newest v1.0.x tag>" }` to the workspace root, run `cargo update -p serde_json`, and confirm with `cargo tree -i serde_json`.
 

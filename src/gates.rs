@@ -840,11 +840,9 @@ fn house_json(ctx: &Ctx) -> Outcome {
     let mut issues = Vec::new();
     let root_manifest = ctx.p.root.join("Cargo.toml");
     let root_line = |k: &str| Some(line_of_key(&ctx.p.root_manifest_text, k));
-    let level = if ctx.p.has_bin() {
-        Level::Error
-    } else {
-        Level::Warning
-    };
+    // A warning by default so a first lesson isn't blocked by a [patch]
+    // table; `--strict` (which fails on any warning) makes it binding.
+    let level = Level::Warning;
 
     for (_, d) in ctx.p.deps() {
         if d.package == "rusty_json_turbo" && d.key == "serde_json" {

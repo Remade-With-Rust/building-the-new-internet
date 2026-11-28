@@ -74,7 +74,7 @@ including `mid-verify-hygiene`, and **one WARN** for `no-c-toolchain`:
 
 That warning is honest: today mid-verify's own dependencies still use `ring`, which needs a C
 compiler to build. It is not something you did, and it is being tracked upstream. If
-`house-json` fails instead, your `serde_json` requirement is newer than the house fork; set it to
+`house-json` warns instead, your `serde_json` requirement is newer than the house fork; set it to
 `"1"` and run `cargo update -p serde_json`.
 
 ## Check it
