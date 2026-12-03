@@ -264,6 +264,64 @@ own allocator.
 | Primitives | RustCrypto, the default for every primitive | OpenSSL or libsodium bindings; `ring` / `aws-lc-rs` only with a stated reason |
 | TLS | rustls | native-tls / openssl-sys where rustls fits |
 
+### Post-quantum: build to CNSA 2.0
+
+The target is the NSA's Commercial National Security Algorithm Suite 2.0, as summarized in the
+appendix of the NSA Cybersecurity Advisory "Immediate Actions to Push Toward Post-Quantum"
+(PP-26-4956, December 2026; CNSS Policy 15, March 2025). CNSA 2.0 is required only for national
+security systems. Build to it anyway: it is the strictest public profile, and meeting it answers
+the question for every buyer who asks.
+
+A quantum computer that can run Shor's algorithm recovers the private key behind every elliptic
+curve public key (P-256, P-384, Ed25519, X25519, BLS12-381) and factors RSA. Anything encrypted to
+such a key today can be recorded now and opened later. A signature can only be forged once the
+machine exists. So key establishment moves first, and signatures second.
+
+| Job | Use | During the transition | Never, in new code |
+|---|---|---|---|
+| Key establishment (envelopes, sealed messages, key wraps) | **ML-KEM-1024** (`ml-kem`) | A hybrid with ECDH P-384 in HPKE (the `MLKEM1024-P384` KEM of draft-ietf-hpke-pq), HKDF-SHA-384, AES-256-GCM | X25519, P-256 ECDH, ML-KEM-768 or X-Wing (secure, but not CNSA 2.0), RSA key transport |
+| Signatures | **ML-DSA-87** (`ml-dsa`), with a distinct context string per use | ML-DSA-87 beside the existing classical signature, both required, until every verifier requires ML-DSA-87 | Ed25519, P-256 ECDSA, RSA-2048, FN-DSA (its signing uses floating point) |
+| Software and firmware signing | **ML-DSA-87**, which CNSA 2.0 approves "in any use case, including signing firmware and software" | Verify with two independent implementations (RustCrypto `ml-dsa` and `aws-lc-rs`) and accept only if both agree. LMS (`lms-signature`, SP 800-208; SHA-256/192 recommended) is also allowed, but its keys are stateful: a key restored from a backup can sign with a one-time key twice | Ed25519 alone |
+| Threshold secrets and recovery | **Shamir** secret sharing, each share sealed with the hybrid KEM | | Pairing-based (BLS12-381) threshold encryption |
+| Hashing in new formats | **SHA-384 or SHA-512**, HKDF-SHA-384, HMAC-SHA-384 | | SHA-256 in a new signed format |
+| TLS | **TLS 1.3 only**, rustls with the **aws-lc** provider, the `MLKEM1024` group; a hybrid where one is needed, per RFC 10024 | Classical or smaller hybrid groups only for peers not yet upgraded, removed at cutover | TLS 1.2, P-256 or X25519 on their own, finite-field DH. rustls's `ring` provider has no ML-KEM |
+| Classical interim (CNSA 1.0) | P-384, RSA-3072, SHA-384, AES-256 | Roots of trust and certificates: P-384 or RSA-3072 | P-256, RSA-2048, AES-128 |
+
+The sizes are what break first:
+
+| | Public key | Signature or ciphertext |
+|---|---|---|
+| ML-KEM-1024 | 1,568 B | 1,568 B ciphertext |
+| ML-KEM-1024 + P-384 hybrid | 1,665 B | 1,665 B |
+| ML-DSA-87 | 2,592 B | 4,627 B, about 6.2 KB in base64 |
+
+The rules:
+
+1. **Confidentiality first.** Move anything that seals a long-lived secret to the hybrid KEM
+   before starting on signatures. If every key derives from one root secret, protect every path
+   that carries that root first.
+2. **Hybrid until audited.** The RustCrypto post-quantum crates state that they have not been
+   independently audited. Pair ML-KEM-1024 with P-384, and verify ML-DSA-87 with a second
+   implementation, until that changes. Both choices stay CNSA-compliant.
+3. **One seam crate.** Application code never calls `ml-kem` or `ml-dsa` directly. One library
+   crate owns the primitives, the HPKE construction, and the key-derivation labels, with the
+   labels frozen in a test vector file.
+4. **Readers before writers.** Ship the ability to read a new envelope or signature format to
+   every device before anything writes it. Keep old formats readable.
+5. **Budget the bytes.** A token carrying an ML-DSA-87 signature is several kilobytes. Keep it
+   out of headers, cookies (4 KB) and query strings: exchange it once, in a request body, for a
+   small HMAC-SHA-384 ticket bound to one service. Check every frame size limit a post-quantum
+   payload crosses.
+6. **Use the published construction.** Never invent a combiner or a parameter set. Follow the
+   RFC or draft, and cross-test against an independent implementation (`hpke-rs` has the
+   `MlKem1024P384` HPKE KEM).
+7. **`aws-lc-rs` has a stated reason here.** rustls's post-quantum key exchange lives in its
+   aws-lc provider, and aws-lc is the second ML-DSA implementation. Everything else stays
+   RustCrypto. No liboqs.
+8. **Measure what is left.** Count the negotiated TLS group, the envelope versions and the
+   signature types at every endpoint. A cutover is finished when the classical-only count is
+   zero. The advisory calls this live detection of residual weak cryptography.
+
 ### Regex, XML, erasure coding, time
 
 - **`rusty_expressions`**: Oniguruma's syntax (look-around, backreferences) in Rust, `no_std` and

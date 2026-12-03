@@ -56,6 +56,7 @@ crate are in `references/crates.md`.
 | UI framework | **Dioxus**: web, desktop and mobile from one codebase | `dioxus` |
 | Supply chain | **Deputy** | `cargo install deputy-cli` |
 | Crypto | **RustCrypto** (Argon2id, AES-256-GCM); `ring`/`aws-lc-rs` only with a stated reason | per primitive |
+| Post-quantum (CNSA 2.0) | **ML-KEM-1024** for key establishment (hybrid with P-384 during the transition), **ML-DSA-87** for every signature including firmware, SHA-384, TLS 1.3 | `ml-kem`, `ml-dsa`, `p384`, behind one seam crate |
 | TLS and system tools | memorysafety.org projects: rustls, sudo-rs | per tool |
 
 ### 1.1 Seven crates.io names belong to someone else
@@ -150,6 +151,8 @@ list and prints the rest as a checklist. The full gate list is `references/gates
 - [ ] New `unsafe` has a `// SAFETY:` comment, a safe wrapper, a safe twin it is tested against,
       and passes Miri.
 - [ ] Secrets: Argon2id-derived keys, AES-256-GCM at rest, never sent to a remote model.
+- [ ] New key establishment or signatures follow CNSA 2.0 (ML-KEM-1024, ML-DSA-87, SHA-384),
+      hybrid during the transition, with nothing new on X25519, Ed25519, P-256 or BLS12-381.
 - [ ] Tests written and run, against the real deployment shape.
 - [ ] No `unwrap()` on a path a user can reach; no "temporary" shim; no TODO left as the fix.
 
