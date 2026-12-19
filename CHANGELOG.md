@@ -15,7 +15,7 @@ First version.
   `service` templates) and `deploy` (status only).
 - Three tutorial tracks: first app, sign-in with mID, sync with SpaceDB.
 - `action.yml` for GitHub Actions.
-- A design page in the playbook, with credit to unslop, and a manual gate (NI115) for screens that
+- A design page in the playbook, with the Freehold tools, credit to unslop, and a manual gate (NI115) for screens that
   work for people.
 - Post-quantum guidance built to CNSA 2.0, following the NSA advisory "Immediate Actions to Push
   Toward Post-Quantum" (December 2026): ML-KEM-1024 and ML-DSA-87, hybrids during the transition,

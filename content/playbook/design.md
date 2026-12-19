@@ -75,7 +75,48 @@ Check these with your own hands before you call a screen done.
 - **Mistakes can be undone.** Prefer undo to "are you sure?". Keep what someone typed when a save
   fails.
 
-## 5. What to say to your AI
+## 5. Make the pictures with Freehold
+
+Freehold is our free creative suite, written in Rust. It runs on your own machine with no account
+and no upload, and an AI agent can drive every tool. It is alpha: keep copies of important files,
+and expect Windows and macOS to warn on first launch, because the builds are not code-signed yet.
+
+Download it from [mata.network/freehold](https://mata.network/freehold/), or from the Releases page
+of each tool's repository (`Remade-With-Rust/freehold-fig` and so on).
+
+| You are making | Use |
+|---|---|
+| App and website screens, components, prototypes | **Fig** |
+| Logos, icons, illustration | **Vector** |
+| A logo or character that moves, sprites for a game | **Ani** |
+| Motion graphics and titles | **Effect** |
+| Edited pictures, or a library of photos | **Photo**, **Light** |
+| Game and product art: painted textures, tiling materials, 3D parts | **Texture**, **Material**, **Solid** |
+| Technical drawings and plans | **CAD** |
+| Brochures and books, slides, documents, PDFs | **Design**, **Deck**, **Docs**, **PDF** |
+| Sound and video | **Sound**, **Film** |
+| The tables behind a price list or a chart | **Grid** |
+
+The command line has the same shape in every tool, so learn it once:
+
+```sh
+freehold-vector-cli commands export      # find a command and its parameters
+freehold-vector-cli describe <command>   # one command in full
+freehold-vector-cli run --in logo.free-vector --cmd '<command>={...}'
+freehold-vector-cli mcp                  # let an agent drive it, with no window open
+```
+
+- **Look commands up, do not guess them.** They change between releases, and `commands` is always
+  right for the version you have.
+- **Give the agent the project's asset folder, not your home folder.** `mcp --help` shows whether a
+  tool can limit which files it reads and writes.
+- **Save before the session ends.** Work in a headless session is lost unless something saves it.
+- **Keep the source file beside the export.** You will want to change it later.
+
+A good order for a screen: sketch it in Fig, build it in code, then walk through section 2 on the
+running screen and put what you decide back into the tokens.
+
+## 6. What to say to your AI
 
 Paste this, with the first line filled in:
 
