@@ -38,6 +38,17 @@ You need Rust first: <https://rustup.rs>. Then give your AI the playbook:
   `.cursor/rules/`
 - **Any tool that reads Agent Skills**: copy `skills/building-the-new-internet/`
 
+### The security audit: use-protection-please
+
+The plugin installs a second skill beside the playbook. **use-protection-please** has your AI
+measure each crate against 41 hardening gates, plus 14 compliance gates when a framework such as
+SOC 2 or GDPR applies. It writes a plan file with evidence for every gate and renders the result
+as a table in your README. A gate nobody checked stays `Incomplete`.
+
+Any tool that reads Agent Skills can use it too: copy `skills/use-protection-please/`, then ask
+your AI to "run use-protection-please on this repo". The renderer needs Python 3.8 or newer and
+the evidence script needs PowerShell; neither installs anything.
+
 ## Sixty seconds
 
 ```sh
@@ -139,7 +150,8 @@ the date checked. Some examples, including where the house crate is behind:
 
 ```
 content/      the single source: playbook, crate catalogue, gates, lessons
-skills/       the Agent Skill, generated from content/
+skills/       the Agent Skills: building-the-new-internet, generated from content/,
+              and use-protection-please, edited in place
 plugin/       Claude and Codex packaging (a test keeps it identical to skills/)
 src/          the newinternet CLI
 templates/    starter apps (cli, service)
