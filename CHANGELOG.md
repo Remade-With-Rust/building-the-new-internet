@@ -8,6 +8,8 @@ First version.
   UI.
 - The Agent Skill in `skills/`, with Claude, Codex and Cursor packaging, generated from
   `content/` and kept in sync by tests.
+- The `use-protection-please` skill: a static security audit against 41 hardening gates and 14
+  compliance gates, with a plan file per crate and a status table in the README.
 - A catalogue of 75 house crates with fit ratings, sourced measurements and fair alternatives.
 - `newinternet check` with 18 mechanical gates (one opt-in) and 14 manual ones; human, JSON
   (`newinternet/check@1`) and SARIF 2.1.0 output.

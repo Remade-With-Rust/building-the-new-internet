@@ -1,6 +1,7 @@
 # building-the-new-internet
 
-`content/` is the single source; `skills/`, `plugin/skills/`, `.cursor/rules/` and
+`content/` is the single source (except `skills/use-protection-please/`, which is edited in
+place); `skills/building-the-new-internet/`, `plugin/skills/`, `.cursor/rules/` and
 `src/embedded.rs` are generated from it. After editing content or templates:
 `UPDATE_GENERATED=1 cargo test`. Choices and their reasons: `DECISIONS.md`.
 

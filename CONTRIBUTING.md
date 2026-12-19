@@ -23,8 +23,11 @@ UPDATE_GENERATED=1 cargo test   # regenerate
 cargo test                      # must pass with no drift
 ```
 
-Never edit `skills/`, `plugin/skills/`, `.cursor/rules/` or `src/embedded.rs` by hand; the drift
-test will fail.
+Never edit `skills/building-the-new-internet/`, `plugin/skills/`, `.cursor/rules/` or
+`src/embedded.rs` by hand; the drift test will fail.
+
+One exception: `skills/use-protection-please/` is its own source, because it ships scripts and
+templates. Edit it there, then regenerate to refresh the plugin's copy.
 
 ## Adding a crate to the catalogue
 
