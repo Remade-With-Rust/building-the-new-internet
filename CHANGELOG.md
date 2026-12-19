@@ -8,7 +8,7 @@ First version.
   UI.
 - The Agent Skill in `skills/`, with Claude, Codex and Cursor packaging, generated from
   `content/` and kept in sync by tests.
-- A catalogue of 71 house crates with fit ratings, sourced measurements and fair alternatives.
+- A catalogue of 75 house crates with fit ratings, sourced measurements and fair alternatives.
 - `newinternet check` with 18 mechanical gates (one opt-in) and 14 manual ones; human, JSON
   (`newinternet/check@1`) and SARIF 2.1.0 output.
 - `newinternet swap`, `crates`, `gates`, `learn` (list, show, check), `new` (`cli` and

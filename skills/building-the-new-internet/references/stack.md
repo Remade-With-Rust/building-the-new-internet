@@ -181,6 +181,12 @@ everything else (OCR, speech, detection, embeddings). `candle-core`, `candle-nn`
 **Never** llama.cpp, Ollama, ONNX Runtime, torch, or a second tensor type. Local inference is the
 default; sending a user's data to a remote model is that user's explicit, per-user choice.
 
+**Two house pieces sit beside that seam.** `mylodon` serves GGUF models on NVIDIA cards behind an
+OpenAI-compatible API, so your seam can talk to it over localhost; it is young, and its catalogue
+entry says where it is behind. `emptyhand-cli` is an agent harness that runs against a local model
+or a hosted one. It gives the model a shell with no approval prompt, so run it in a folder or
+container you can afford to lose.
+
 **State the C caveats; never paper over them.** candle's `cuda` and `metal` features pull
 CUDA/Metal tooling, a knowing exception. And native candle builds have pulled `onig_sys` (a C
 regex engine) through the `tokenizers` crate, so never claim "no C" for a candle build without
@@ -322,11 +328,13 @@ The rules:
    signature types at every endpoint. A cutover is finished when the classical-only count is
    zero. The advisory calls this live detection of residual weak cryptography.
 
-### Regex, XML, erasure coding, time
+### Regex, XML, CSV, erasure coding, time
 
 - **`rusty_expressions`**: Oniguruma's syntax (look-around, backreferences) in Rust, `no_std` and
   wasm32. Use the `regex` crate when you do not need those features; never `onig_sys`.
 - **`rusty_xml`**: libxml2's features (parse, SAX, XPath, validation) with no C.
+- **`rusty_csv`**: CSV with borrowed fields. Give it `Limits` for anything a user uploads, so one
+  hostile line cannot eat your memory. No headers or type guessing; that is your code's job.
 - **`rusty_erasure`**: Reed-Solomon. If you are storing data, use `spacedb-durability` instead,
   which already places and repairs shards on top of it.
 - **`rusty_time-api`** plus the `rtimed` daemon: NTPv4 with NTS (authenticated time). Use it where
@@ -358,6 +366,13 @@ Three ways this goes wrong, all caught by gate `house-json`:
 | `warning: patch ... was not used in the crate graph` | the lockfile pins a newer upstream than the fork's tag, or your requirement asks for one | `cargo update -p serde_json`; keep your own requirement at `"1"` |
 | your calls use the fork, axum's do not, and a `Value` will not cross between them | you renamed the dependency (`package = "rusty_json_turbo"`) instead of patching | use the `[patch]` table |
 | a committed patch points at someone's local folder | a local path override written into a tracked config file | use `cargo --config 'patch.crates-io.serde_json.path="..."'` for local experiments |
+
+### Tunnels: rusty_wires (experimental)
+
+WireGuard in pure Rust: `cargo install rusty_wires` for a Linux interface, or
+`rusty_wires_engine` to run a tunnel inside your own program. Nobody outside has reviewed it yet,
+so do not protect anything with it today. Between two of your own programs use iroh, and for a web
+service use rustls; neither needs a tunnel underneath.
 
 ### Supply chain: Deputy
 

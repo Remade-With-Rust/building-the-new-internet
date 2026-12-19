@@ -10,6 +10,17 @@ Every crate here is public: published on crates.io, or a public repository under
 
 ## AI: speech, vision, OCR
 
+### `emptyhand-cli` (good fit)
+
+Emptyhand: an AI agent harness in one binary. One bash tool, a short prompt, and the model manages its own context.
+
+- **Fit:** good
+- **Status:** published (0.5.1 on 2026-12-19)
+- **Link:** https://crates.io/crates/emptyhand-cli
+- **Measured:** 6.84x faster wall time than the reference Python harness, about 6 ms to start, and 20.7 MB peak memory against 33.8 MB. *Method:* 62 scripted sessions, 620 paired runs. This is the harness alone; on long tasks the model's own time dominates. *Source:* README of emptyhand, read 2026-12-19
+- **The established alternative:** Claude Code, Codex and Cursor are established agents with plan modes and approval prompts, which Emptyhand leaves out on purpose.
+- **Before you rely on it:** It has no approval prompt: the model runs shell commands as you, so give it a folder or container you can afford to lose. Its success rate with frontier models has not been measured yet.
+
 ### `ffai-argus` (partial fit)
 
 Vision-language captioning and video understanding (SmolVLM on candle) (Argus).
@@ -67,6 +78,18 @@ Speech recognition (Whisper-class) and text-to-speech (VITS/Piper-class) (Mercur
 - **Measured:** Whisper tiny.en: 6.39% WER at 19.9x real time; base 5.16% at 8.3x; small 3.05% at 4.2x (LibriSpeech test-clean). *Method:* Word error rate on test-clean with the speed it ran at. *Source:* README of ffai-mercury 1.2.2 on crates.io, read 2026-11-28
 - **The established alternative:** `whisper-rs` binds whisper.cpp (C++), the most used local Whisper runtime.
 - **Before you rely on it:** These run on candle. Native candle builds have pulled a C regex engine (onig_sys) through the `tokenizers` crate; run `newinternet check` on your build rather than assuming none. `ffai-mercury-wasm` runs speech recognition in a browser.
+
+### `mylodon` (partial fit)
+
+Mylodon: a GGUF model server for NVIDIA cards with an OpenAI-compatible API. No C toolchain, Python or CUDA toolkit to build it.
+
+- **Fit:** partial
+- **Status:** git
+- **Link:** https://github.com/Remade-With-Rust/mylodon
+- **Measured:** Qwen3-4B Q4_K_M against llama.cpp: 0.96x its speed for one chat, 0.98x at 4 chats and level at 16. A 512-token prompt's first token takes 1.57x as long. *Method:* One laptop with an RTX 4060 (8 GB), same model file, prompts and limits, medians of 5 to 15 runs. Measured on v0.1.0; about half the tests were disturbed, mostly by heat, on both sides. *Source:* README of mylodon, read 2026-12-19
+- **Measured:** Answers level with llama.cpp on GSM8K (170 of 200 each on Qwen3-4B), and 300 of 300 JSON-schema replies valid on every model. *Method:* Same run as above. *Source:* README of mylodon, read 2026-12-19
+- **The established alternative:** llama.cpp is the established server. It runs on far more hardware, uses less card memory and starts long prompts sooner.
+- **Before you rely on it:** Not on crates.io. Install from the newest release tag: `cargo install --git https://github.com/Remade-With-Rust/mylodon --tag vX.Y.Z --locked mylodon-serve`. It needs an NVIDIA RTX 30 or 40 class card.
 
 ## Devices and firmware (ESP32, FreeRTOS)
 
@@ -668,6 +691,18 @@ A one-line seam that installs rusty_alloc as the global allocator; the default f
 - **Link:** https://crates.io/crates/rusty_alloc_default
 - **Before you rely on it:** Linking it installs an allocator: if your binary declares its own, turn off the `rusty-alloc` default feature of whatever pulls this in.
 
+### `rusty_csv` (good fit)
+
+CSV reader with borrowed fields and limits for untrusted files, plus encoding detection, delimiter sniffing and quoting.
+
+- **Fit:** good
+- **Status:** published (0.1.0 on 2026-12-19)
+- **Link:** https://crates.io/crates/rusty_csv
+- **Stands in for:** `csv`
+- **Measured:** 1.33-2.05x faster than the csv crate on borrowed fields and 1.08-1.46x on owned records. *Method:* Five files read by both, against csv 1.4.0, with a run of each crate against itself between 0.99x and 1.02x. *Source:* README of rusty_csv 0.1.0, read 2026-12-19
+- **The established alternative:** `csv` is the established reader, with serde support and header handling that rusty_csv leaves to you.
+- **Before you rely on it:** No headers and no type inference. It keeps an unterminated quote as data where pandas raises an error. Pass your own `Limits` for anything a user uploads. gzip and Zstandard input are optional features.
+
 ### `rusty_expressions` (good fit)
 
 Regular expressions with Oniguruma's syntax (look-around, backreferences, named groups) in pure Rust; no_std + alloc, wasm32.
@@ -701,6 +736,17 @@ Trustworthy time: the typed ops of rusty_time, a pure-Rust NTPv4 + NTS client an
 - **Stands in for:** `sntpc`, `rsntp`
 - **The established alternative:** chrony (C) is the established NTP daemon.
 - **Before you rely on it:** `cargo add rusty_time` installs a stranger's timer crate; ours is `rusty_time-api` plus the `rusty_time-daemon` (rtimed) and `rusty_time-ctl` (rtimec) crates. `rusty_time-wasm` keeps NTP time in a browser.
+
+### `rusty_wires` (not yet)
+
+WireGuard in pure Rust: a tunnel for Linux, and an engine you can embed, with post-quantum keys between two of its own.
+
+- **Fit:** not-yet
+- **Status:** published (0.2.0 on 2026-12-19)
+- **Link:** https://crates.io/crates/rusty_wires
+- **Measured:** One TCP stream level with the kernel's WireGuard (313-328 against 317-321 Mbit/s); four streams sent 21% slower. *Method:* Two dual-core Arm Cortex-A53 routers over their own 5 GHz link, four runs of 30 s each, before post-quantum keys were added. *Source:* README of rusty_wires, read 2026-12-19
+- **The established alternative:** The Linux kernel's WireGuard is the reviewed, established choice. `boringtun` is an established Rust implementation.
+- **Before you rely on it:** Experimental: its own README says not to protect anything with it yet, and nobody outside has reviewed it. To embed a tunnel use `rusty_wires_engine`; the protocol alone is `rusty_wires_proto`. `wg-quick` uses the kernel's WireGuard wherever that is loaded, so check `rusty-wires status`.
 
 ### `rusty_xml` (good fit)
 

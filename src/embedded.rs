@@ -13,6 +13,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/deputy-cli.md"),
     ),
     (
+        "content/crates/emptyhand-cli.md",
+        include_str!("../content/crates/emptyhand-cli.md"),
+    ),
+    (
         "content/crates/ffai-argus.md",
         include_str!("../content/crates/ffai-argus.md"),
     ),
@@ -51,6 +55,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/mid-verify.md",
         include_str!("../content/crates/mid-verify.md"),
+    ),
+    (
+        "content/crates/mylodon.md",
+        include_str!("../content/crates/mylodon.md"),
     ),
     (
         "content/crates/remade-ffmpeg.md",
@@ -99,6 +107,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/rusty_av2f.md",
         include_str!("../content/crates/rusty_av2f.md"),
+    ),
+    (
+        "content/crates/rusty_csv.md",
+        include_str!("../content/crates/rusty_csv.md"),
     ),
     (
         "content/crates/rusty_dds.md",
@@ -267,6 +279,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/rusty_webp.md",
         include_str!("../content/crates/rusty_webp.md"),
+    ),
+    (
+        "content/crates/rusty_wires.md",
+        include_str!("../content/crates/rusty_wires.md"),
     ),
     (
         "content/crates/rusty_xml.md",
