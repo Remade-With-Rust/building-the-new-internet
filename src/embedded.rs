@@ -437,6 +437,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/gates/NI114-no-panics-on-user-paths.md"),
     ),
     (
+        "content/gates/NI115-screens-work-for-people.md",
+        include_str!("../content/gates/NI115-screens-work-for-people.md"),
+    ),
+    (
         "content/learn/first-app/01-make-your-first-app.md",
         include_str!("../content/learn/first-app/01-make-your-first-app.md"),
     ),
@@ -483,6 +487,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/playbook/deploy.md",
         include_str!("../content/playbook/deploy.md"),
+    ),
+    (
+        "content/playbook/design.md",
+        include_str!("../content/playbook/design.md"),
     ),
     (
         "content/playbook/performance.md",

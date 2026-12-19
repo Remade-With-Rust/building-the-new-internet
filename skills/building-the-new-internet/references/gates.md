@@ -46,6 +46,7 @@ allow = { wasm32-builds = "a server binary; never runs in a browser" }
 | NI112 | `unsafe-miri` New unsafe code passes Miri | manual | error | unsafe |
 | NI113 | `llm-seam` Language models sit behind one seam | manual | error | stack |
 | NI114 | `no-panics-on-user-paths` No unwrap on a path a user can reach | manual | error | workflow |
+| NI115 | `screens-work-for-people` Every screen was designed on purpose and works for people | manual | warning | design, ui |
 
 ## NI001 `no-c-toolchain`: No C toolchain in the build
 
@@ -254,4 +255,10 @@ When every feature calls the model through one interface, swapping or upgrading 
 A panic on bad input is a crash a user (or an attacker) can trigger at will. Return an error that says what went wrong instead.
 
 **Fix:** Replace `unwrap()`/`expect()` on user input, files and network data with an error the user can read.
+
+## NI115 `screens-work-for-people`: Every screen was designed on purpose and works for people
+
+Private, fast software still fails if people find it ugly or cannot work out how to use it. A machine can measure contrast, but only a person can say whether a screen makes sense, so look at it yourself before you ship.
+
+**Fix:** Open each screen on a real phone and use it with only a keyboard. Design its empty, loading, error and offline states, and replace anything that would fit any other product.
 

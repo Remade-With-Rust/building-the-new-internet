@@ -155,6 +155,8 @@ list and prints the rest as a checklist. The full gate list is `references/gates
 - [ ] Rust everywhere, build scripts included; any `-sys` crate or `ring`/`aws-lc-rs` has its
       reason stated.
 - [ ] No `=` pins or upper bounds; git dependencies at a tag; `Cargo.lock` committed.
+- [ ] Any new screen has a direction chosen from the product, designed empty, loading, error and
+      offline states, and has been tried on a phone and with only a keyboard (`references/design.md`).
 - [ ] Language-model calls go through one seam; no ONNX Runtime, torch or llama.cpp.
 - [ ] Compress before encrypting; attacker-influenced data in a different frame from secrets.
 - [ ] New `unsafe` has a `// SAFETY:` comment, a safe wrapper, a safe twin it is tested against,
@@ -180,7 +182,8 @@ sentence without jargon (or define the term), and point them at the matching les
 - **`references/performance.md`** (Performance: fast, without breaking it or lying about it): Profile first, then the five safe moves that cover most codebases (allocations, repeated work, every core, complexity, built-in kernels), the bar a number must clear before you act on it or publish it, when unsafe is earned, and the memory model behind the rules.
 - **`references/unsafe.md`** (Unsafe: the five patterns, when it has been earned): Read after performance.md section 3. The five unsafe patterns (unchecked indexing, uninitialised buffers, sharing pointers across threads, exact-length iterators, zero-copy reinterpretation) with their invariants, contract templates, the review checklist and the anti-patterns.
 - **`references/workflow.md`** (Workflow: build, validate, debug): Compile-check every target before every push, validate the mechanism before the app, the green test that tests the wrong thing, instrument before you guess, reviewing claims first-hand, the tooling baseline, and keeping the repository clean.
-- **`references/ui.md`** (UI: Dioxus, the chrome crates, and a design that does not look generated): One codebase for web, desktop and mobile with Dioxus 0.7 and its expensive footguns, the glyph/token/accessibility crates to take before the first component, the staged-progress pattern, and the design rules that keep a screen from looking AI-generated.
+- **`references/ui.md`** (UI: Dioxus and the chrome crates): One codebase for web, desktop and mobile with Dioxus 0.7 and its expensive footguns, the glyph/token/accessibility crates to take before the first component, and the staged-progress pattern.
+- **`references/design.md`** (Design: make it beautiful, and make it work for people): How to give a screen its own character instead of the look AI tools default to: pick a direction from the product, then fix spacing, colour, icons, words, type, layout, visuals and motion in that order. Plus the checks that make it usable by everyone.
 - **`references/crates.md`**: the house crate catalogue, with fit ratings, measured numbers and their methods.
 - **`references/gates.md`**: every gate `newinternet check` runs, and the ones a person must tick.
 - **`references/learn.md`**: the tutorials, for a person new to Rust working with you.

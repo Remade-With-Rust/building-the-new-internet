@@ -23,7 +23,7 @@ Choices made so far, with reasons. Each one can be revisited.
 | C5 | Catalogue numbers come only from the crate's own public README or description, with method and source; where the house crate is slower, the entry says so. | The terms on which rust-anything accepted these crates; also the playbook's own honesty gate. |
 | C6 | Families (`rff-*`, `spacedb-*` layers, `ffai-*` support crates, `rusty_esp_*` and `rusty_rtos_*` sub-crates, `deputy-*`, `mid-*`/`kms-*` internals) are listed through their front-door crate, with the rest named in its body. | Over two hundred published crates is not a catalogue anyone can read. |
 | C7 | Deploy statuses are copied from the network's service catalogue (identity Available; hosting, edge-functions, object-storage, cdn, bandwidth, dns, managed-db Preview; containers, gpu-compute, source-control Planned). The deploy command line and resource SDK are described as not yet public. | Never ship a claim ahead of the catalogue. |
-| C8 | Design tooling from the internal playbook is not in the public edition; the UI page keeps the public, crate-based rules and general design principles. | It depends on tools that are not publicly released. |
+| C8 | The design page names the Freehold tools and how to drive them, and says they are alpha. Until 2026-12-19 they were left out. | They now have public repositories and downloads, so a reader can use what the page describes. |
 
 ## The check
 

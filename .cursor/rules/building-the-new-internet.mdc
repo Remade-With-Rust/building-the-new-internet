@@ -149,6 +149,8 @@ list and prints the rest as a checklist. The full gate list is `references/gates
 - [ ] Rust everywhere, build scripts included; any `-sys` crate or `ring`/`aws-lc-rs` has its
       reason stated.
 - [ ] No `=` pins or upper bounds; git dependencies at a tag; `Cargo.lock` committed.
+- [ ] Any new screen has a direction chosen from the product, designed empty, loading, error and
+      offline states, and has been tried on a phone and with only a keyboard (`references/design.md`).
 - [ ] Language-model calls go through one seam; no ONNX Runtime, torch or llama.cpp.
 - [ ] Compress before encrypting; attacker-influenced data in a different frame from secrets.
 - [ ] New `unsafe` has a `// SAFETY:` comment, a safe wrapper, a safe twin it is tested against,
