@@ -45,7 +45,7 @@ Choices made so far, with reasons. Each one can be revisited.
 | # | Decision | Reason |
 | --- | --- | --- |
 | F1 | The binary runs on `rusty_alloc_api::RustyAlloc`, declared once in `src/main.rs`. | House rule; the check enforces it on this repository. |
-| F2 | serde_json is patched to rusty_json_turbo at a release tag, and our own requirement is `"1"`. | A newer requirement than the fork's tag makes cargo ignore the patch with only a warning; the check caught exactly this while the repository was being built. |
+| F2 | serde_json is patched to rusty_json_turbo at one of the fork's own release tags (`rusty_json_turbo-v0.3.3`), and our own requirement is `"1"`. | A newer requirement than the fork's tag makes cargo ignore the patch with only a warning; the check caught exactly this while the repository was being built. Until 2026-12-24 the patch was at `v1.0.151`, one of the fork's mirrored upstream tags, which holds upstream serde_json with no shim: `Cargo.lock` had no `rusty_json_turbo` package, and the check passed it. It now warns on both. |
 | F3 | Dependencies are clap, serde, serde_json, toml, semver and rusty_alloc-api. | All pass `newinternet check`, including `--wasm` for the library. |
 | F4 | Templates use only the standard library and rusty_alloc-api. | They pass every gate the moment they are created, and build fast for a first lesson. |
 

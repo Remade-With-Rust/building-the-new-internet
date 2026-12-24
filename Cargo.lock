@@ -213,6 +213,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "rusty_json_turbo"
+version = "0.3.3"
+source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?tag=rusty_json_turbo-v0.3.3#e70de91736aedc232e4f2af5e0b943cfeb69d702"
+dependencies = [
+ "itoa",
+ "memchr",
+ "rusty_json_turbo-accel",
+ "serde",
+ "serde_core",
+ "zmij",
+]
+
+[[package]]
+name = "rusty_json_turbo-accel"
+version = "0.3.3"
+source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?tag=rusty_json_turbo-v0.3.3#e70de91736aedc232e4f2af5e0b943cfeb69d702"
+
+[[package]]
 name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -251,13 +269,9 @@ dependencies = [
 [[package]]
 name = "serde_json"
 version = "1.0.151"
-source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?tag=v1.0.151#de8500740cdcabffb9734f503e4889def823cf10"
+source = "git+https://github.com/Remade-With-Rust/rusty_json_turbo?tag=rusty_json_turbo-v0.3.3#e70de91736aedc232e4f2af5e0b943cfeb69d702"
 dependencies = [
- "itoa",
- "memchr",
- "serde",
- "serde_core",
- "zmij",
+ "rusty_json_turbo",
 ]
 
 [[package]]
