@@ -330,6 +330,96 @@ fn upstream_serde_json_warns_and_strict_fails() {
     assert!(v.to_string().contains("renamed"), "{v:#}");
 }
 
+const FORK_GIT: &str = "https://github.com/Remade-With-Rust/rusty_json_turbo";
+
+/// A fixture whose root patches serde_json to the fork with `pin` (for
+/// example `tag = "v1.0.151"`), and whose hand-written lockfile resolved
+/// serde_json from the fork at `lock_ref`, with or without the fork's own
+/// package. Checked with `--no-graph`: a git source cannot resolve offline,
+/// so the gate reads `Cargo.lock`.
+fn json_patch_fixture(name: &str, pin: &str, lock_ref: &str, fork_package: bool) -> Fixture {
+    let f = Fixture::passing(name);
+    f.manifest("serde_json = \"1\"\n");
+    let mut manifest = std::fs::read_to_string(f.dir.join("Cargo.toml")).unwrap();
+    manifest.push_str("\n[patch.crates-io]\n");
+    manifest.push_str(&format!("serde_json = {{ git = \"{FORK_GIT}\", {pin} }}\n"));
+    f.write("Cargo.toml", &manifest);
+
+    let source = format!("git+{FORK_GIT}?{lock_ref}#e70de917");
+    let mut lock = String::from("version = 4\n");
+    lock.push_str("\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\n");
+    lock.push_str("dependencies = [\n \"rusty_alloc-api\",\n \"serde_json\",\n]\n");
+    lock.push_str("\n[[package]]\nname = \"rusty_alloc-api\"\nversion = \"2.0.0\"\n");
+    if fork_package {
+        lock.push_str("\n[[package]]\nname = \"rusty_json_turbo\"\nversion = \"0.3.3\"\n");
+        lock.push_str(&format!("source = \"{source}\"\n"));
+    }
+    lock.push_str("\n[[package]]\nname = \"serde_json\"\nversion = \"1.0.151\"\n");
+    lock.push_str(&format!("source = \"{source}\"\n"));
+    if fork_package {
+        lock.push_str("dependencies = [\n \"rusty_json_turbo\",\n]\n");
+    }
+    f.write("Cargo.lock", &lock);
+    f
+}
+
+#[test]
+fn a_patch_at_a_mirrored_upstream_tag_warns_and_strict_fails() {
+    // The fork's `v1.0.<n>` tags hold upstream serde_json: the source names
+    // the fork, but no rusty_json_turbo package is built.
+    let f = json_patch_fixture("json-mirror-tag", "tag = \"v1.0.151\"", "tag=v1.0.151", false);
+    let (_, v) = f.json(&["--no-graph"]);
+    assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
+    let text = v.to_string();
+    assert!(
+        text.contains("not one of the fork's release tags"),
+        "the tag itself is reported: {v:#}"
+    );
+    assert!(
+        text.contains("no `rusty_json_turbo` package"),
+        "the lockfile without the fork's package is reported: {v:#}"
+    );
+    let (code, v) = f.json(&["--no-graph", "--strict"]);
+    assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
+    assert_eq!(code, 1, "--strict fails on it");
+
+    // A release tag whose lockfile lacks the fork's package (a stale or
+    // hand-edited lock) is still caught by the lockfile half alone.
+    let g = json_patch_fixture(
+        "json-release-tag-no-package",
+        "tag = \"rusty_json_turbo-v0.3.3\"",
+        "tag=rusty_json_turbo-v0.3.3",
+        false,
+    );
+    let (_, v) = g.json(&["--no-graph"]);
+    assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
+    let text = v.to_string();
+    assert!(text.contains("no `rusty_json_turbo` package"), "{v:#}");
+    assert!(!text.contains("not one of the fork's release tags"), "{v:#}");
+}
+
+#[test]
+fn a_patch_at_the_forks_release_tag_passes() {
+    let f = json_patch_fixture(
+        "json-release-tag",
+        "tag = \"rusty_json_turbo-v0.3.3\"",
+        "tag=rusty_json_turbo-v0.3.3",
+        true,
+    );
+    let (_, v) = f.json(&["--no-graph"]);
+    assert_eq!(status(&v, "house-json"), "pass", "{v:#}");
+    assert_eq!(status(&v, "git-deps-at-tag"), "pass", "{v:#}");
+}
+
+#[test]
+fn a_patch_on_a_branch_warns_here_and_fails_git_deps_at_tag() {
+    let f = json_patch_fixture("json-branch", "branch = \"master\"", "branch=master", true);
+    let (_, v) = f.json(&["--no-graph"]);
+    assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
+    assert!(v.to_string().contains("without a release tag"), "{v:#}");
+    assert_eq!(status(&v, "git-deps-at-tag"), "fail", "{v:#}");
+}
+
 #[test]
 fn a_database_client_or_connection_string_fails() {
     let f = Fixture::passing("db-crate");

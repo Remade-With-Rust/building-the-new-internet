@@ -828,6 +828,30 @@ fn root_patch(p: &Project, name: &str) -> Option<toml::Table> {
         .cloned()
 }
 
+/// `(name, source)` of every package in the workspace's `Cargo.lock`, or
+/// `None` when there is no readable lockfile.
+fn lock_packages(root: &Path) -> Option<Vec<(String, String)>> {
+    let lock: toml::Table = std::fs::read_to_string(root.join("Cargo.lock"))
+        .ok()?
+        .parse()
+        .ok()?;
+    Some(
+        lock.get("package")?
+            .as_array()?
+            .iter()
+            .filter_map(|p| {
+                let name = p.get("name")?.as_str()?.to_string();
+                let source = p
+                    .get("source")
+                    .and_then(|s| s.as_str())
+                    .unwrap_or_default()
+                    .to_string();
+                Some((name, source))
+            })
+            .collect(),
+    )
+}
+
 fn house_json(ctx: &Ctx) -> Outcome {
     let fork = ctx
         .g
@@ -837,6 +861,24 @@ fn house_json(ctx: &Ctx) -> Outcome {
         .and_then(|v| v.as_str())
         .unwrap_or("github.com/remade-with-rust/rusty_json_turbo")
         .to_lowercase();
+    // The fork's own release tags carry the `serde_json` shim. Its repository
+    // also mirrors upstream's `v1.0.<n>` tags, which hold upstream serde_json:
+    // a patch at one of those resolves from the fork's URL and installs
+    // upstream, so the URL alone proves nothing.
+    let tag_prefix = ctx
+        .g
+        .meta
+        .data
+        .get("release_tag_prefix")
+        .and_then(|v| v.as_str())
+        .unwrap_or("rusty_json_turbo-v");
+    let fork_package = ctx
+        .g
+        .meta
+        .data
+        .get("package")
+        .and_then(|v| v.as_str())
+        .unwrap_or("rusty_json_turbo");
     let mut issues = Vec::new();
     let root_manifest = ctx.p.root.join("Cargo.toml");
     let root_line = |k: &str| Some(line_of_key(&ctx.p.root_manifest_text, k));
@@ -872,11 +914,35 @@ fn house_json(ctx: &Ctx) -> Outcome {
             root_line("serde_json"),
         ));
     }
+    if let Some(tag) = patch
+        .as_ref()
+        .filter(|_| patched)
+        .and_then(|t| t.get("tag"))
+        .and_then(|v| v.as_str())
+        && !tag.starts_with(tag_prefix)
+    {
+        issues.push(ctx.issue(
+            level,
+            format!(
+                "the serde_json patch is at tag `{tag}`, not one of the fork's release tags (`{tag_prefix}<x.y.z>`): the fork's `v1.0.<n>` tags mirror upstream serde_json and hold no shim, so this installs upstream from git"
+            ),
+            Some(&root_manifest),
+            root_line("serde_json"),
+        ));
+    }
+    // serde_json from the fork's git source with no fork package beside it is
+    // upstream serde_json fetched from the fork's repository.
+    let no_fork_package = || {
+        format!(
+            "serde_json resolves from the fork's git source, but the build has no `{fork_package}` package: the patch's tag holds upstream serde_json; patch at a `{tag_prefix}<x.y.z>` tag and run `cargo update -p serde_json`"
+        )
+    };
 
     let uses_json = match &ctx.p.graph {
         Some(graph) => {
             let reach = graph.reachable(&BTreeSet::new());
             let ids = graph.find(&reach, "serde_json");
+            let mut from_fork = false;
             for id in &ids {
                 let src = graph
                     .pkgs
@@ -885,6 +951,7 @@ fn house_json(ctx: &Ctx) -> Outcome {
                     .unwrap_or_default()
                     .to_lowercase();
                 if src.contains(&fork) {
+                    from_fork = true;
                     continue;
                 }
                 if patched {
@@ -906,10 +973,32 @@ fn house_json(ctx: &Ctx) -> Outcome {
                     ));
                 }
             }
+            if from_fork && graph.find(&reach, fork_package).is_empty() {
+                issues.push(ctx.issue(
+                    level,
+                    no_fork_package(),
+                    Some(&root_manifest),
+                    root_line("serde_json"),
+                ));
+            }
             !ids.is_empty()
         }
         None => {
             issues.extend(graph_note(ctx));
+            // Without the graph, the lockfile still says what was resolved.
+            if let Some(lock) = lock_packages(&ctx.p.root) {
+                let from_fork = lock.iter().any(|(name, src)| {
+                    name == "serde_json" && src.to_lowercase().contains(&fork)
+                });
+                if from_fork && !lock.iter().any(|(name, _)| name == fork_package) {
+                    issues.push(ctx.issue(
+                        level,
+                        no_fork_package(),
+                        Some(&ctx.p.root.join("Cargo.lock")),
+                        None,
+                    ));
+                }
+            }
             let direct = ctx.p.deps().any(|(_, d)| d.package == "serde_json");
             if direct && !patched {
                 issues.push(ctx.issue(
