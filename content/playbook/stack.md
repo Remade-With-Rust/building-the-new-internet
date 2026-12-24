@@ -555,8 +555,8 @@ curl -s -A inventory-check "https://crates.io/api/v1/crates?q=rusty_&per_page=10
 
 Crates published from inside a bigger repository (the image and audio crates from remade_ffmpeg_rs,
 for example) never appear in a repository list, so search crates.io too. Most of them are layers of
-a family, listed here by pattern rather than one by one: `rff-codec-*` and `rff-format-*` (one
-crate per codec and container, under `remade-ffmpeg`), `spacedb-*` (the layers under `spacedb-sdk`,
+a family, listed here by pattern rather than one by one: `rff-codec` and `rff-format` with their
+`rff-codec-*` and `rff-format-*` crates (one per codec and container, under `remade-ffmpeg`), `spacedb-*` (the layers under `spacedb-sdk`,
 `spacedb-console` and `spacedb-sim` among them), `deputy-*` (under `deputy-cli`), `rusty_xml-*`
 (the parser, reader, writer, tree, SAX, XPath, validation and HTML layers under `rusty_xml`),
 `rusty_time-*` (under `rusty_time-api`), `rusty_erasure-*`, `rusty_h264-*` (encoder, decoder,

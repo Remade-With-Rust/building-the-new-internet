@@ -66,14 +66,16 @@ pub fn sign_in(token: &str, origin: &str, nonce: &str, now_unix_secs: u64,
 ```
 
 `cargo test` shows the four sign-in tests passing. `newinternet check` shows PASS everywhere,
-including `mid-verify-hygiene`, and **one WARN** for `no-c-toolchain`:
+including `mid-verify-hygiene`. With mid-verify 0.2.x it also showed **one WARN** for
+`no-c-toolchain`:
 
 ```text
   WARN  no-c-toolchain  ring comes in only through a house crate (my-app-core -> mid-verify -> mid-issuer -> kms-client -> reqwest -> rustls -> ring): a known upstream issue, ...
 ```
 
-That warning is honest: today mid-verify's own dependencies still use `ring`, which needs a C
-compiler to build. It is not something you did, and it is being tracked upstream. If
+That chain is gone from 0.3.0: mid-issuer 0.3.0 takes kms-client with its default features off,
+so reqwest, rustls and `ring` no longer arrive through mid-verify. If `no-c-toolchain` still
+warns, the message names the chain it found; it is not something you did. If
 `house-json` warns instead, your `serde_json` requirement is newer than the house fork; set it to
 `"1"` and run `cargo update -p serde_json`.
 
