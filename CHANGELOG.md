@@ -10,7 +10,7 @@ First version.
   `content/` and kept in sync by tests.
 - The `use-protection-please` skill: a static security audit against 41 hardening gates and 14
   compliance gates, with a plan file per crate and a status table in the README.
-- A catalogue of 75 house crates with fit ratings, sourced measurements and fair alternatives.
+- A catalogue of 80 house crates with fit ratings, sourced measurements and fair alternatives.
 - `newinternet check` with 18 mechanical gates (one opt-in) and 15 manual ones; human, JSON
   (`newinternet/check@1`) and SARIF 2.1.0 output.
 - `newinternet swap`, `crates`, `gates`, `learn` (list, show, check), `new` (`cli` and
@@ -23,3 +23,7 @@ First version.
   Toward Post-Quantum" (December 2026): ML-KEM-1024 and ML-DSA-87, hybrids during the transition,
   TLS 1.3, the sizes that break first, and the rules for rolling it out (playbook stack §8, skill
   table and checklist).
+- The 2026-12-24 inventory: catalogue pages for rusty_exr, rusty_nvenc, rusty_nvpower,
+  starfire-protocol and mid-sovereign-signup, Mylodon refreshed to v0.2.0, and every public
+  repository named in stack §8. The JSON recipe now patches at the fork's own
+  `rusty_json_turbo-v<x.y.z>` tags; its `v1.0.<n>` tags hold upstream serde_json.

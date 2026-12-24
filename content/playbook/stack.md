@@ -1,7 +1,7 @@
 +++
 title = "The stack, with the traps"
 order = 1
-summary = "Every dependency decision with features, code that compiles against the published crates, and the mistake each choice prevents: mID, SpaceDB, media, AI, the allocator, compression, JSON, UI chrome, crypto, and how to check what exists."
+summary = "Every dependency decision with features, code that compiles against the published crates, and the mistake each choice prevents: mID, SpaceDB, media, AI, the allocator, compression, JSON, CSV, UI chrome, crypto, tunnels, and how to check what exists."
 +++
 
 The table in `SKILL.md` §1 is the summary. This page is the detail. Version numbers are
@@ -9,9 +9,10 @@ deliberately absent: `cargo add <crate>` writes today's newest compatible requir
 `Cargo.lock` records what you built.
 
 **Version policy, in one place.** Requirements are floors or caret ranges, never an `=` pin and
-never an upper bound. A git dependency points at a release tag (`tag = "vX.Y.Z"`), never a branch
-and never a bare commit; find the newest with `gh api repos/<owner>/<repo>/tags --jq '.[0].name'`.
-The one floor with a reason: rusty_alloc 0.4.0 or later (§5).
+never an upper bound. A git dependency points at a release tag, never a branch and never a bare
+commit; list the tags with `gh api repos/<owner>/<repo>/tags --jq '.[].name'`. A fork also carries
+upstream's tags, and those hold upstream's code: take the fork's own release tag (the JSON fork's
+are `rusty_json_turbo-v<x.y.z>`, §8). The one floor with a reason: rusty_alloc 0.4.0 or later (§5).
 
 **Rust in every part**: the app, the service, the tooling and the build scripts; WebAssembly for
 browsers. A dependency that drags in a C or C++ build breaks cross-compiling, `wasm32` and the
@@ -59,9 +60,11 @@ what it needs, and the DID *is* the public key.
 - `expected_audience` must be your real origin. A wildcard is a sign-in bypass.
 - The nonce must be single-use and issued by your server. A reused nonce turns a captured token
   into a login.
-- As of mid-verify 0.2.1, its dependency tree reaches `ring` (through `mid-issuer`, `kms-client`
-  and `reqwest`), so building it still needs a C compiler. `newinternet check` reports that as a
-  known upstream issue rather than your mistake.
+- Up to mid-verify 0.2.1, its dependency tree reached `ring` (through `mid-issuer`, `kms-client`
+  and `reqwest`), so building it needed a C compiler. From 0.3.0, `mid-issuer` takes `kms-client`
+  without its `http` feature and none of them arrive; a crate that turns that feature back on
+  brings them with it. `newinternet check` reports that as a known upstream issue rather than
+  your mistake.
 
 ## 2. Storage: SpaceDB, and only SpaceDB
 
@@ -156,9 +159,25 @@ When you need one format, take its crate instead of the facade: `rusty_aac`, `ru
 `rusty-opus`, `rusty_flac`, `rusty_vorbis`, `rusty_h264`, `rusty_h265` (decode),
 `rusty_vp9`, `rusty_av1d` / `rusty_av1e`, `rusty_av2d`; images `rusty_png`, `rusty_jpeg`,
 `rusty_gif`, `rusty_webp`, `rusty_tiff`, `rusty_image`, `rusty_dds`; PDF filters `rusty_jpx`,
-`rusty_jbig2`; documents `rusty_pdf_core`; graphics `rusty_svgtree`, `rusty_raster`, `rusty_icc`.
-Each crate's entry in `crates.md` says how well it fits, what was measured and how, and where an
-established alternative is still better.
+`rusty_jbig2`; documents `rusty_pdf_core`; graphics `rusty_svgtree`, `rusty_raster`, `rusty_icc`;
+OpenEXR `rusty_exr`. Each crate's entry in `crates.md` says how well it fits, what was measured and
+how, and where an established alternative is still better.
+
+**NVIDIA hardware encode.** `rusty_nvenc` drives NVENC (H.264, HEVC, AV1) with no C headers, no
+bindgen and no `-sys` crate; its streams are byte-identical to FFmpeg's nvenc encoders at matched
+settings. It needs an NVIDIA GPU and driver, and nothing falls back to software. At a light, steady
+load the driver drops the GPU to low clocks and each frame takes several times longer:
+`rusty_nvpower` (Windows) sets the driver's "prefer maximum performance" mode for your program.
+Call it before the first GPU device exists.
+
+**PDF: `rusty_pdf_core`.** `cargo add rusty_pdf` installs a stranger's crate. Ours reads objects
+and cross-reference tables, repairs a broken xref, decrypts (RC4, AES-128, AES-256), decodes every
+stream filter, walks the page tree, extracts text, edits and saves. The image filters go through
+the house crates (`rusty_jpeg`, `rusty_jpx`, `rusty_jbig2`, `rusty_tiff`), each behind a default
+feature (`dct`, `jpx`, `jbig2`, `ccitt`) that a build reading only objects can turn off. It is
+`forbid(unsafe_code)` and builds for wasm32. Hostile input returns an error or a bounded result:
+every stream decode takes a byte cap, and nothing is allocated from a number in the file before it
+is checked.
 
 For untrusted input: `rusty_tiff`, `rusty_jpx` and `rusty_jbig2` take a `Limits`; `rusty_svgtree`
 bounds depth, canvas and filter work through its options. Check other crates' limits before
@@ -185,9 +204,11 @@ default; sending a user's data to a remote model is that user's explicit, per-us
 
 **Two house pieces sit beside that seam.** `mylodon` serves GGUF models on NVIDIA cards behind an
 OpenAI-compatible API, so your seam can talk to it over localhost; it is young, and its catalogue
-entry says where it is behind. `emptyhand-cli` is an agent harness that runs against a local model
-or a hosted one. It gives the model a shell with no approval prompt, so run it in a folder or
-container you can afford to lose.
+entry says where it is behind. It is the one exception to "a second tensor type", and only as a
+separate `mylodon serve` process behind your seam over HTTP: it has tensor code of its own, so
+never link its `mylodon-*` crates into a deliverable. `emptyhand-cli` is an agent harness that
+runs against a local model or a hosted one. It gives the model a shell with no approval prompt, so
+run it in a folder or container you can afford to lose.
 
 **State the C caveats; never paper over them.** candle's `cuda` and `metal` features pull
 CUDA/Metal tooling, a knowing exception. And native candle builds have pulled `onig_sys` (a C
@@ -248,9 +269,37 @@ flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 zlib-rs = { git = "https://github.com/Remade-With-Rust/rusty_zlib", tag = "<newest v-tag>" }
 ```
 
-Traps: a patch to the package name `rusty_zlib` is silently ignored (patch `zlib-rs`); a `[patch]`
-binds only the workspace that declares it; verify with `cargo tree -i zlib-rs`. Gate `house-zlib`
-reads the resolved build.
+The patch resolves to a shim in that repository, a package named `zlib-rs` at 0.6.9 that
+re-exports rusty_zlib. Take the newest `v*` tag from the repository; do not copy one from a
+document.
+
+Traps (gate `house-zlib` reads the resolved build):
+- **A patch to the package name `rusty_zlib` is silently ignored.** `[patch]` matches on the
+  package name and the dependent's version requirement; patch `zlib-rs`. Verify with
+  `cargo tree -e normal,features -i rusty_zlib`: it must print rusty_zlib under the git `zlib-rs`.
+  Cargo does not warn when a patch does not match.
+- **If you also depend on `rusty_zlib` directly, patch it to the same tag**, or Cargo links two
+  copies.
+- **A `[patch]` binds only the workspace that declares it.** A library you publish still gives its
+  users upstream zlib-rs; to reach them, depend on `rusty_zlib` directly and drop flate2.
+- **Check the SIMD path.** `rusty_zlib::simd_path()` reports what a build reaches (`"avx2"`,
+  `"neon"`, `"scalar"`, ...). Assert it in a test.
+- **Its output is byte-identical to zlib-ng, not to miniz_oxide, fdeflate or madler zlib.** An
+  encoder pinned to another library's bytes changes output when you swap the backend. The opt-in
+  compat modes give those bytes back: `miniz-compat` (miniz_oxide 0.8.9; port by swapping the path
+  prefix `miniz_oxide::` for `rusty_zlib::compat::miniz::`; 0.9's output differs),
+  `fdeflate-compat` (fdeflate 0.3.7; keep the same chunking of `write_data` calls) and
+  `madler-compat` (madler zlib 1.3.2, which is what CPython's `zlib`, `gzip` and `zipfile` use).
+  Decoders can be swapped freely.
+- **Bytes can depend on the output space per call,** as in zlib. For golden files, keep the call
+  pattern of the writer you are matching.
+- **Under `forbid(unsafe_code)`, use `Inflate::decompress_vec` and `Deflate::compress_vec`**, which
+  have flate2's semantics; zero-filling a buffer instead cost rusty_tiff 101 ms against 26 ms on
+  1,024 one-row strips (from the repository's `HOUSE.md`).
+
+The opt-in dense level table (`LevelTable::Dense`, or the `dense-levels` feature) compresses
+smaller and is still faster than miniz_oxide, per the repository's README. Its output is not
+zlib-ng-identical and may change between releases, so it is a binary's choice, never a library's.
 
 ## 7. UI chrome: thoth, or the split crates
 
@@ -336,11 +385,32 @@ The rules:
   wasm32. Use the `regex` crate when you do not need those features; never `onig_sys`.
 - **`rusty_xml`**: libxml2's features (parse, SAX, XPath, validation) with no C.
 - **`rusty_csv`**: CSV with borrowed fields. Give it `Limits` for anything a user uploads, so one
-  hostile line cannot eat your memory. No headers or type guessing; that is your code's job.
+  hostile line cannot eat your memory. No headers or type guessing; that is your code's job. The
+  CSV section below has the rest.
 - **`rusty_erasure`**: Reed-Solomon. If you are storing data, use `spacedb-durability` instead,
   which already places and repairs shards on top of it.
 - **`rusty_time-api`** plus the `rtimed` daemon: NTPv4 with NTS (authenticated time). Use it where
   "whose clock?" is a security question: capability expiry, sign-in skew. Not `rusty_time`.
+
+### CSV: rusty_csv, before the `csv` crate
+
+`rusty_csv` is a byte-level RFC 4180 reader with borrowed fields (`Reader` over `&[u8]`,
+`StrReader` over `&str`, `read_owned` for records you keep), plus `decode_text`,
+`sniff_delimiter` and field quoting. Its README measures 1.33-2.05x the `csv` crate on borrowed
+fields and 1.08-1.46x on owned records. No `unsafe`, no C, no dependencies in the default build,
+and wasm32 with every feature.
+
+- **Bound hostile input with `Limits`** (`max_input_bytes`, `max_records`, `max_fields`,
+  `max_field_bytes`). Nothing is quadratic. `Limits::unlimited()` is for trusted files only.
+- **To reproduce pandas' splitting**, set `Dialect`'s `delimiter`, `quote`, `doublequote` and
+  `escape` to what you pass pandas, and `blank_lines: BlankLines::SkipWhitespace` for its default
+  `skip_blank_lines=True`. pandas pads ragged rows to the widest row; rusty_csv does not.
+- **It does not raise where pandas does.** An unterminated quote, or an escape as the last byte,
+  is kept as data. If you need pandas' errors, check the final record yourself.
+- **Compressed input:** the `gzip` (rusty_zlib) and `zstd` (rusty_zstd) features, off by
+  default. `decompress_auto` detects by magic bytes or extension and stops a decompression bomb at
+  the byte limit.
+- **No headers, no type inference, no serde.** Those belong to the caller.
 
 ### JSON: rusty_json_turbo, installed by patch
 
@@ -351,30 +421,81 @@ must reach every crate in the build, so it goes in **one table in the workspace 
 
 ```toml
 [patch.crates-io]
-serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "v1.0.<n>" }  # newest tag
+serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "rusty_json_turbo-v<x.y.z>" }  # newest release tag
 ```
 
-Then run `cargo update -p serde_json`, and verify. **The verification is not the edit, it is this
-command**, which must name the fork's git source:
+**The tag must be one of the fork's own release tags, `rusty_json_turbo-v<x.y.z>`.** The
+repository also carries `v1.0.<n>` tags. Those mirror upstream serde_json releases and contain no
+shim, so a patch at one of them installs upstream serde_json from git, and the build looks
+patched. The patch works because, at a release tag, the repository holds a shim
+(`crates/serde_json-shim`): a package named `serde_json` that re-exports the fork. List the
+release tags, newest last, with
+`gh api repos/Remade-With-Rust/rusty_json_turbo/git/matching-refs/tags/rusty_json_turbo-v --jq '.[].ref' | sed 's#.*/##' | sort -V`.
+
+Then run `cargo update -p serde_json`, and verify. **The verification is not the edit, it is these
+two checks**:
 
 ```bash
-cargo tree -i serde_json
+cargo tree -i serde_json            # must show the rusty_json_turbo?tag=rusty_json_turbo-v... source
+grep -A1 'name = "rusty_json_turbo"' Cargo.lock   # must find a rusty_json_turbo package
 ```
 
-Three ways this goes wrong, all caught by gate `house-json`:
+The shim and upstream share the version number (1.0.151 at rusty_json_turbo-v0.3.3), so the version
+cannot tell them apart: check the source and the lockfile.
+
+Four ways this goes wrong, all caught by gate `house-json`; run both checks above as well:
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `warning: patch ... was not used in the crate graph` | the lockfile pins a newer upstream than the fork's tag, or your requirement asks for one | `cargo update -p serde_json`; keep your own requirement at `"1"` |
 | your calls use the fork, axum's do not, and a `Value` will not cross between them | you renamed the dependency (`package = "rusty_json_turbo"`) instead of patching | use the `[patch]` table |
 | a committed patch points at someone's local folder | a local path override written into a tracked config file | use `cargo --config 'patch.crates-io.serde_json.path="..."'` for local experiments |
+| `cargo tree` shows the fork's git URL, but `Cargo.lock` has no `rusty_json_turbo` package and nothing is faster | the tag is a `v1.0.<n>` tag, which holds upstream serde_json | patch at a `rusty_json_turbo-v<x.y.z>` tag, then `cargo update -p serde_json` |
+
+### SSH: the russh fork
+
+github.com/Remade-With-Rust/russh is upstream russh with one change: a pure-Rust `rustcrypto`
+backend, so an SSH client or server builds with no ring, no aws-lc and no C. The work is on branch
+`rustcrypto-backend` and has no release tag yet, which collides with the tag-only rule. Ask for a
+tag before depending on it; until one exists, a `rev` pin needs its reason stated in the PR.
 
 ### Tunnels: rusty_wires (experimental)
 
-WireGuard in pure Rust: `cargo install rusty_wires` for a Linux interface, or
-`rusty_wires_engine` to run a tunnel inside your own program. Nobody outside has reviewed it yet,
-so do not protect anything with it today. Between two of your own programs use iroh, and for a web
-service use rustls; neither needs a tunnel underneath.
+Repository: github.com/Remade-With-Rust/rusty_wires, published as seven crates. MIT OR Apache-2.0.
+**Experimental:** its README says not to protect anything with it yet, and nobody outside has
+reviewed it.
+
+| You want | Add |
+|---|---|
+| A tunnel inside your own program | `rusty_wires_engine`: peers, timers, key changes, roaming. It owns no socket, interface, clock or thread; you feed it packets and the time |
+| Only the protocol (handshake, sessions, cookies, replay window) | `rusty_wires_proto`, `no_std` |
+| A Linux interface on the command line | `cargo install rusty_wires`, then `rusty-wires wg0` and the real `wg`, or `rusty-wires wg ...` |
+| WireGuard configuration files, or the control socket | `rusty_wires_conf` |
+| The post-quantum key agreement alone | `rusty_wires_pq` (ML-KEM-1024 beside P-384) |
+
+**When to reach for it.** It is for IP traffic between machines: a site link, a private network,
+traffic through routers you do not trust. For streams and messages between two of your own
+programs use iroh, and for a web service use rustls; neither needs a tunnel underneath.
+
+**Post-quantum.** Two rusty_wires agree on a second key inside the tunnel and hold packets until it
+is in use. The default, `prefer`, can be forced down to ordinary WireGuard by someone who drops
+packets, so **where you own both ends, say `require`**: `--post-quantum require`, or
+`RUSTY_WIRES_POST_QUANTUM=require` for `wg-quick`. Peers are still identified by X25519, which the
+CNSA 2.0 rules above count as weak: it protects what is recorded today, not a tunnel set up after a
+quantum computer exists. State that in the PR.
+
+**Traps.**
+- `wg-quick` uses a userspace program only where the kernel's WireGuard module is **not** loaded.
+  Where it is, it silently uses the kernel's, and nothing is post-quantum. Start `rusty-wires wg0`
+  yourself and check `rusty-wires status`.
+- An ordinary WireGuard at the other end costs a one-second wait, once, before the first packet.
+- **Never read or port the Linux kernel's WireGuard source into it: that is GPL-2.0.** The
+  published protocol and wireguard-go (MIT) are the references. "WireGuard" is a registered
+  trademark: it names the protocol, never our project.
+
+**Speed** (two dual-core Cortex-A53 routers, from its README): one TCP stream level with the
+kernel's WireGuard, four streams received at the kernel's speed, four sent 21% behind. The README
+carries the current figures, the losing ones included.
 
 ### Supply chain: Deputy
 
@@ -384,11 +505,66 @@ reaches production. Stand it up before your first production build.
 
 ### What exists: check before you build
 
+The public repositories on 2026-12-24 (93). The list moves; re-check it.
+
+- Infrastructure: `mid`, `sovereign-id` (JavaScript), `spacedb`, `rusty_alloc`,
+  `rusty_alloc_default`, `deputy`, `rusty_json_turbo` (the serde_json fork), `rusty_zstd`,
+  `rusty_zlib` (the zlib-rs fork), `rusty_erasure`, `rusty_time`, `rusty_expressions`,
+  `rusty_xml`, `mata-oem-sidecar`.
+- Data and documents: `rusty_csv`, `rusty_pdf` (the crate is `rusty_pdf_core`).
+- Media: `remade_ffmpeg_rs`, `rusty_png`, `rusty_jpeg`, `rusty_gif`, `rusty_flac`, `rusty-opus`,
+  `rusty_h264`, `rusty_h265`, `rusty_av2d`, `rusty_av2f`, `rusty-av1-toolkit` (publishes
+  `rusty_av1d` and `rusty_av1e`), `rusty_dds`.
+- Published from inside `remade_ffmpeg_rs`, with no repository of their own: `rusty_aac`,
+  `rusty_mp3`, `rusty_vorbis`, `rusty_vp9`, `rusty_webp`, `rusty_tiff`, `rusty_jpx`,
+  `rusty_jbig2`, `rusty_image`, `rusty_icc`, `rusty_svgtree`, `rusty_raster`, `rusty_exr`,
+  `rusty_nvenc`, `rusty_nvpower`.
+- AI: `FFAI`, `mercury`, `carmenta`, `diana`, `argus`, `emptyhand` (the agent harness), `mylodon`
+  (a GGUF model server for NVIDIA GPUs).
+- UI chrome: `thoth`, `rusty_symbols`, `rusty_tokens`, `rusty_a11y`.
+- Networking and streaming: `rusty_wires` (WireGuard), `starfire` (a Sunshine/GameStream client;
+  the crate is `starfire-protocol`, which pulls `ring`, C and assembly, through `rcgen`'s default
+  features).
+- Devices: the `rusty_esp_*` family (ESP32): `rusty_esp_core`, `rusty_esp_arduino`,
+  `rusty_esp_audio`, `rusty_esp_dsp`, `rusty_esp_image`, `rusty_esp_iroh`, `rusty_esp_mid`,
+  `rusty_esp_sense` (Wi-Fi channel-state sensing), `rusty_esp_signal` and `rusty_esp_video`.
+  `kairos` and the `rusty_rtos_*` family (FreeRTOS remade): `rusty_rtos_core` (the shared
+  vocabulary: ticks, priorities, handles, the port and heap seams), `rusty_rtos_kernel`,
+  `rusty_rtos_port`, `rusty_rtos_heap`, `rusty_rtos_backoff`, `rusty_rtos_json`,
+  `rusty_rtos_mqtt`, `rusty_rtos_sntp`, `rusty_rtos-capi` (the FreeRTOS C ABI) and `rusty_rtos_demo` (the
+  FreeRTOS standard demo tasks, remade as the conformance corpus).
+- Apps: the Freehold desktop apps, pure Rust, each with a CLI and MCP: `freehold-docs` (word
+  processor), `freehold-grid` (spreadsheet), `freehold-deck` (slides), `freehold-pdf`,
+  `freehold-photo`, `freehold-light` (photo library and RAW), `freehold-film` (video editor),
+  `freehold-sound` (multitrack audio), `freehold-vector`, `freehold-design` (page layout),
+  `freehold-fig` (interface screens), `freehold-effect` (motion graphics), `freehold-ani`
+  (animation), `freehold-cad` (2D drafting), `freehold-solid` (parametric 3D), `freehold-texture`
+  (texture painting) and `freehold-material` (procedural materials). Beside them:
+  `freehold-craft-libs` (the crates they share), `freehold-brandkit` (brand assets), and five
+  build mirrors, not apps: `freehold-mirror-craft-i18n`, `freehold-mirror-craft-libs`,
+  `freehold-mirror-egui`, `freehold-mirror-winit` and `freehold-mirror-winprint`.
+- Forks: `candle`, `serde`, `tokenizers` (Oniguruma swapped for `rusty_expressions`), `russh`
+  (RustCrypto backend), `minijinja` (a per-thread size limit, so an untrusted template cannot
+  exhaust memory).
+- This playbook: `building-the-new-internet` (the `newinternet` crate), and `.github`.
+
 ```sh
 gh repo list Remade-With-Rust --limit 300 --json name,description,visibility
 curl -s -A inventory-check "https://crates.io/api/v1/crates?q=rusty_&per_page=100"
 ```
 
-Crates published from inside a bigger repository (the image and audio crates from
-remade_ffmpeg_rs, for example) never appear in a repository list, so search crates.io too. If
-something does what you were about to write, use it; if it almost does, open an issue there.
+Crates published from inside a bigger repository (the image and audio crates from remade_ffmpeg_rs,
+for example) never appear in a repository list, so search crates.io too. Most of them are layers of
+a family, listed here by pattern rather than one by one: `rff-codec-*` and `rff-format-*` (one
+crate per codec and container, under `remade-ffmpeg`), `spacedb-*` (the layers under `spacedb-sdk`,
+`spacedb-console` and `spacedb-sim` among them), `deputy-*` (under `deputy-cli`), `rusty_xml-*`
+(the parser, reader, writer, tree, SAX, XPath, validation and HTML layers under `rusty_xml`),
+`rusty_time-*` (under `rusty_time-api`), `rusty_erasure-*`, `rusty_h264-*` (encoder, decoder,
+common, accel), `rusty_h265-accel`, `rusty_json_turbo-accel` and `rusty_json_turbo-alloc`, the rest
+of the `rusty_esp_*` crates (the `-core` and `-esp` halves, `rusty_esp_alloc`, `rusty_esp_rtos`,
+the iroh bridge and host), the rest of the `rusty_rtos_*` crates (the `-core` halves, a port per
+chip family, `rusty_rtos_alloc`) and `rusty_rtos-capi-core`, the `emptyhand-*` family and the seven
+`rusty_wires_*` crates. One crate there is a republish rather than a remake:
+`rustls-rustcrypto-gated` is n0-computer's feature-gated branch of rustls-rustcrypto, published
+unchanged and not maintained here, so an ESP32 build can select P-256 alone. If something does what
+you were about to write, use it; if it almost does, open an issue on its repository.
