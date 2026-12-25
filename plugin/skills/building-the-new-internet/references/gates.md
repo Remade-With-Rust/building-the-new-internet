@@ -92,9 +92,9 @@ rusty_alloc 0.3.2 and earlier are unsound on every target; 0.4.0 fixed three use
 
 rusty_json_turbo is serde_json with the same API and the same output bytes, gated against upstream on every commit, and faster. It must reach every crate in the build, not only your own calls, so it is installed as one `[patch]` table in the workspace root.
 
-Two traps the check catches: renaming the dependency (`serde_json = { package = "rusty_json_turbo" }`) converts only your calls and leaves every other crate on upstream as a different type; and a stale lockfile makes Cargo ignore the patch with only a warning. The check reads the resolved graph, so it reports what the build really uses. It is a warning so it never blocks a first project; `newinternet check --strict` (and the CI action's strict mode) treats it as a failure, which is what a shipping app should aim for.
+Four traps the check catches. Renaming the dependency (`serde_json = { package = "rusty_json_turbo" }`) converts only your calls and leaves every other crate on upstream as a different type. A stale lockfile makes Cargo ignore the patch with only a warning. A patch that points at a local folder leaves serde_json off the fork in every other checkout. And the fork's repository also carries `v1.0.<n>` tags, which mirror upstream serde_json and hold no shim: a patch at one of them installs upstream from git while the source still names the fork, so the check warns when the patch's tag is not a `rusty_json_turbo-v<x.y.z>` tag, or when serde_json comes from the fork's git source and the build has no `rusty_json_turbo` package. The check reads the resolved graph (or `Cargo.lock` when the graph is unavailable), so it reports what the build really uses. It is a warning so it never blocks a first project; `newinternet check --strict` (and the CI action's strict mode) treats it as a failure, which is what a shipping app should aim for.
 
-**Fix:** Add `[patch.crates-io] serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "<newest v1.0.x tag>" }` to the workspace root, run `cargo update -p serde_json`, and confirm with `cargo tree -i serde_json`.
+**Fix:** Add `[patch.crates-io] serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "rusty_json_turbo-v<newest>" }` to the workspace root (never a `v1.0.x` tag: those hold upstream serde_json), run `cargo update -p serde_json`, and confirm that `cargo tree -i serde_json` names that tag and `Cargo.lock` has a `rusty_json_turbo` package.
 
 ## NI008 `house-zlib`: Deflate goes through the house zlib fork
 
@@ -130,7 +130,7 @@ An exact pin (`=1.2.3`) or an upper bound (`<2`) freezes a dependency while fixe
 
 A branch moves under you; a bare commit says nothing about what it is. A tag is a named release a reviewer can read, and the lockfile still records the exact commit it resolved to. A `rev` pin is reported as a warning: acceptable only with a stated reason, for a repository that has no release tag yet.
 
-**Fix:** Add `tag = "vX.Y.Z"` (the newest release tag: `gh api repos/<owner>/<repo>/tags --jq '.[0].name'`) and remove `branch`.
+**Fix:** Add `tag = "vX.Y.Z"` (the newest release tag: `gh api repos/<owner>/<repo>/tags --jq '.[0].name'`; for a fork, take its own release tag, not upstream's mirrored tags: the JSON fork's are `rusty_json_turbo-v<x.y.z>`, not `v1.0.<n>`) and remove `branch`.
 
 ## NI014 `lockfile-committed`: Cargo.lock exists and is committed
 

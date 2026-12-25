@@ -15,11 +15,15 @@ Every crate here is public: published on crates.io, or a public repository under
 Emptyhand: an AI agent harness in one binary. One bash tool, a short prompt, and the model manages its own context.
 
 - **Fit:** good
-- **Status:** published (0.5.1 on 2026-12-19)
+- **Status:** published (0.5.1 on 2026-12-24)
 - **Link:** https://crates.io/crates/emptyhand-cli
-- **Measured:** 6.84x faster wall time than the reference Python harness, about 6 ms to start, and 20.7 MB peak memory against 33.8 MB. *Method:* 62 scripted sessions, 620 paired runs. This is the harness alone; on long tasks the model's own time dominates. *Source:* README of emptyhand, read 2026-12-19
+- **Measured:** 6.84x faster wall time (geomean) than the reference Python harness, faster in 620 of 620 paired runs, 11.5x less CPU; a one-request session starts in about 6 ms against about 165 ms, at 20.7 MB peak memory against 33.8 MB. *Method:* 62 scripted sessions on whole processes, pinned cores, alternating arms and a null arm. This is the harness alone; on long tasks the model's own time dominates. *Source:* README of emptyhand-cli 0.5.1 on crates.io, read 2026-12-24
 - **The established alternative:** Claude Code, Codex and Cursor are established agents with plan modes and approval prompts, which Emptyhand leaves out on purpose.
-- **Before you rely on it:** It has no approval prompt: the model runs shell commands as you, so give it a folder or container you can afford to lose. Its success rate with frontier models has not been measured yet.
+- **Before you rely on it:** It has no approval prompt and no sandbox: the model runs shell commands as you, so give it a folder, container or virtual machine you can afford to lose, and assume content the model reads can run commands. Its success rate with frontier models has not been measured yet.
+
+`cargo install emptyhand-cli` gives the `emptyhand` binary: terminal, web, MCP, ACP, sessions, evals and trace export. `emptyhand-runtime` is the agent loop alone as a static binary for task containers, and `emptyhand-core` is the loop as a library, the place to start to embed it. The rest of the family, all from the same repository: `emptyhand-providers` (OpenAI Responses, Chat Completions and Anthropic Messages, streamed), `emptyhand-api`, `emptyhand-session`, `emptyhand-store` (sessions sealed with AES-256-GCM, entry by entry), `emptyhand-control` (session controller, MCP client, ACP server), `emptyhand-tui`, `emptyhand-server` (the local web server), `emptyhand-eval` and `emptyhand-alloc` (the rusty_alloc seam).
+
+It talks to a model server over its API: a local one, or a hosted API under the user's own key. The user chooses the model. Sessions stay on the user's machine, with no telemetry. A local model server from the same organisation is Mylodon, which has its own page.
 
 ### `ffai-argus` (partial fit)
 
@@ -86,10 +90,15 @@ Mylodon: a GGUF model server for NVIDIA cards with an OpenAI-compatible API. No 
 - **Fit:** partial
 - **Status:** git
 - **Link:** https://github.com/Remade-With-Rust/mylodon
-- **Measured:** Qwen3-4B Q4_K_M against llama.cpp: 0.96x its speed for one chat, 0.98x at 4 chats and level at 16. A 512-token prompt's first token takes 1.57x as long. *Method:* One laptop with an RTX 4060 (8 GB), same model file, prompts and limits, medians of 5 to 15 runs. Measured on v0.1.0; about half the tests were disturbed, mostly by heat, on both sides. *Source:* README of mylodon, read 2026-12-19
-- **Measured:** Answers level with llama.cpp on GSM8K (170 of 200 each on Qwen3-4B), and 300 of 300 JSON-schema replies valid on every model. *Method:* Same run as above. *Source:* README of mylodon, read 2026-12-19
+- **Measured:** Qwen3-4B Q4_K_M against llama.cpp: 0.96x its speed for one chat, 0.98x at 4 chats and level at 16. A 512-token prompt's first token takes 1.57x as long. *Method:* One laptop with an RTX 4060 (8 GB), same model file, prompts and limits, medians of 5 to 15 runs. Measured on v0.1.0; about half the tests were disturbed, mostly by heat, on both sides. *Source:* README of mylodon v0.2.0, read 2026-12-24
+- **Measured:** Answers level with llama.cpp on GSM8K (170 of 200 each on Qwen3-4B), and 300 of 300 JSON-schema replies valid on every model. *Method:* Same run as above. *Source:* README of mylodon v0.2.0, read 2026-12-24
+- **Measured:** With `--sessions 1`, a request that offers tools or asks for JSON keeps the conversation the card already holds: on Qwen3-4B at about 5,000 tokens the wait before an answer went from 2.1 s to 0.3-0.5 s, with the same replies. *Method:* v0.2.0 against the release before it, as its release notes state; the machine is not named there. *Source:* Release notes of mylodon v0.2.0, read 2026-12-24
 - **The established alternative:** llama.cpp is the established server. It runs on far more hardware, uses less card memory and starts long prompts sooner.
-- **Before you rely on it:** Not on crates.io. Install from the newest release tag: `cargo install --git https://github.com/Remade-With-Rust/mylodon --tag vX.Y.Z --locked mylodon-serve`. It needs an NVIDIA RTX 30 or 40 class card.
+- **Before you rely on it:** Not on crates.io. Install from the newest release tag (v0.2.0 on 2026-12-24): `cargo install --git https://github.com/Remade-With-Rust/mylodon --tag vX.Y.Z --locked mylodon-serve`. It needs an NVIDIA RTX 30 or 40 class card through the CUDA driver; the Vulkan build (`--features vulkan`) is experimental, tested on one NVIDIA card, untried on AMD and refuses Intel cards. The comparison with llama.cpp below is still v0.1.0's.
+
+Run it as its own process, `mylodon serve model.gguf --port 8080`, and talk to it over its OpenAI chat-completions API: streaming, tool calls held to the tool's schema by its grammar, JSON-schema output, several chats at once, and every batched reply the same bits as that reply generated alone. The first start after installing takes a minute or more while the NVIDIA driver compiles the kernels for the card. Emptyhand runs on it as its local model server. MIT OR Apache-2.0.
+
+v0.2.0 also reads the input word table of models with separate input and output tables on the card as the file holds it (Qwen3-8B Q4_K_M: about 1.2 GB less host memory, 350 MB more card memory), and keeps it in host memory where the card has no room.
 
 ## Devices and firmware (ESP32, FreeRTOS)
 
@@ -301,26 +310,40 @@ Sign any content as a did:mata identity, verifiable offline by anyone; reuses mi
 A drop-in website sign-in kit around mid-verify: single-use nonces, first-sight anchoring, rollback detection, and ready-made axum routes.
 
 - **Fit:** partial
-- **Status:** published (0.2.1 on 2026-11-28)
+- **Status:** published (0.3.0 on 2026-12-24)
 - **Link:** https://crates.io/crates/mid-signin
-- **Before you rely on it:** Young (0.2). Pulls axum and the mid-verify dependency tree, including the C-built ring noted on mid-verify.
+- **Before you rely on it:** Young (0.3). Nothing optional is on by default: the axum routes are the `routes` feature, the redb store `redb-store`, and registry proof fetching `registry-proofs` (reqwest with no TLS feature of its own). Since 0.3.0 the mid-verify tree it pulls no longer brings ring.
 
 Use it when your server is axum and you want the stateful parts of sign-in done for you. If you want to own those parts, use `mid-verify` directly; the lesson does that, so you can see each step.
+
+### `mid-sovereign-signup` (partial fit)
+
+Headless email and one-time-code sign-up for Rust services: the sibling of mid-signin for users who do not hold a did:mata yet.
+
+- **Fit:** partial
+- **Status:** published (0.1.0 on 2026-12-24)
+- **Link:** https://crates.io/crates/mid-sovereign-signup
+- **The established alternative:** Hosted auth services and OAuth/OpenID Connect providers do this job for you, at the price of holding your users' records.
+- **Before you rely on it:** Young (0.1). The default build is a pure core with no clock, I/O, store, mail provider or HTTP: you fill those seams, or turn on the `store`, `server`, `mail-ses` (AWS SES), `cli` and `client` features. `server` brings axum, reqwest and the kms crates, so run `newinternet check` on the features you use. Keep the pepper out of the store it protects.
+
+The flow: `start` mints a six-digit code and a challenge to store; your mailer sends the code; `verify` checks it and returns the user. Codes are never stored, only an HMAC-SHA256 commitment under your pepper; guesses are limited (5 by default within 10 minutes) and compared in constant time; a resend kills the old code; addresses are indexed by HMAC, never exposed in keys or audit rows. Always write back what `verify` returns, failures included, so attempts are counted.
+
+After a verify, the service can sign a short-lived attestation (a `mata-sign` statement) that any backend verifies offline. A user who signs up by email can later link a DID, and the record carries both. The `cli` feature's `signupctl` migrates a user base in, keeping ids. MIT OR Apache-2.0.
 
 ### `mid-verify` (good fit)
 
 Verify a "Sign in with mID" token on your server, entirely locally: no network call, no identity provider, no password table.
 
 - **Fit:** good
-- **Status:** published (0.2.1 on 2026-11-28)
+- **Status:** published (0.3.0 on 2026-12-24)
 - **Link:** https://crates.io/crates/mid-verify
 - **Stands in for:** `jsonwebtoken`, `openidconnect`, `oauth2`
 - **The established alternative:** If you need to accept accounts from Google, GitHub or a company directory, OAuth/OpenID Connect (the `openidconnect` and `oauth2` crates) is the established way and mID does not replace it; mID is for identities your users hold themselves.
-- **Before you rely on it:** As of 0.2.1 it depends on mid-issuer and kms-client, which pull reqwest, rustls and ring, so a C compiler is still needed to build it; `newinternet check` reports this as a known upstream issue. Call `check_rollback` on every sign-in and pin `expected_audience` to your exact origin.
+- **Before you rely on it:** Up to 0.2.1 it pulled reqwest, rustls and ring (C) through mid-issuer and kms-client. In 0.3.0 mid-issuer takes kms-client without its default `http` feature, so none of them arrive through mid-verify; another crate that turns that feature on brings them back, so run `newinternet check`. Call `check_rollback` on every sign-in and pin `expected_audience` to your exact origin.
 
 The relying-party half of mID. It runs four checks on a token: the genesis self-signature (the DID *is* the public key), the roster chain, head-roster membership of the signing device, and the ES256 signature with audience, nonce, issue time and expiry. Your server stores three small things per user: the nonce it issued (single use), the genesis hash it saw first, and the highest roster version seen.
 
-Related crates from the same repository: `mid-issuer` (the wallet side that mints tokens), `mid-types` (the wire types), `mid-signer` (the device-signing seam), `kms-client` / `kms-verifier` / `kms-types` (sovereign-auth envelopes). Lesson: `newinternet learn show sign-in-01`.
+Related crates from the same repository: `mid-issuer` (the wallet side that mints tokens), `mid-types` (the wire types), `mid-signer` (the device-signing seam), `kms-client` / `kms-verifier` / `kms-types` (sovereign-auth envelopes). `mata-ecdsa` is a P-256 verify-only path with a precomputed generator table; it has no signing entry point, because the table is variable-time. For a website, `mid-signin` wraps this verifier with the stateful parts (single-use nonces, first-sight anchoring, rollback detection) and axum routes. For users without a did:mata yet, `mid-sovereign-signup` does email and one-time-code sign-up. Lesson: `newinternet learn show sign-in-01`.
 
 ## Images, documents and graphics
 
@@ -342,6 +365,21 @@ DDS textures: zero-copy container parsing, BC1-BC7 and BC6H decode and encode, G
 - **Link:** https://crates.io/crates/rusty_dds
 - **Stands in for:** `ddsfile`, `image_dds`, `intel_tex_2`
 - **The established alternative:** Microsoft's DirectXTex (C++) was faster per core on some BC1 cases in the README's comparison; this crate traded speed for quality there.
+
+### `rusty_exr` (partial fit)
+
+OpenEXR decode and encode in pure Rust: scanline, tiled and multi-part files, every compression, decoded samples bit-identical to OpenEXR C++.
+
+- **Fit:** partial
+- **Status:** published (0.2.5 on 2026-12-24)
+- **Link:** https://crates.io/crates/rusty_exr
+- **Stands in for:** `exr`, `openexr`, `openexr-sys`
+- **Measured:** Decoded samples bit-identical to OpenEXR C++ 3.5.5 on all 85 non-deep files of the official openexr-images set, on 460 more files OpenEXR wrote in all ten compressions, and on 48 files the `exr` crate wrote. *Method:* Sample-by-sample comparison against the reference decoder. *Source:* README of rusty_exr 0.2.5 on crates.io, read 2026-12-24
+- **Measured:** One thread: RLE decode about 2.1x and PIZ on 64x64 tiles 1.3x faster than OpenEXR; ZIP and PIZ 1.12-1.29x slower and PXR24 1.3-1.6x slower; DWA decode 1.7-2.3x behind OpenEXR. Against `exr`, PIZ decode is 1.7-4.5x faster. *Method:* Against OpenEXR C++ 3.5.5 and exr 1.74.2 on x86-64 Linux, pinned to one core and with 24 threads; medians on a shared machine whose same-binary noise was up to about 10% per row. *Source:* README of rusty_exr 0.2.5 on crates.io, read 2026-12-24
+- **The established alternative:** `exr` is the established pure-Rust OpenEXR crate; `openexr` binds the C++ library.
+- **Before you rely on it:** Not yet: deep data (reported as `Unsupported`), multi-part output, and writing mipmap or ripmap levels. Against OpenEXR, ZIP, PIZ, PXR24 and DWA decode are slower on one thread; read the README's speed list for your compression.
+
+By default its files are byte-identical to the `exr` crate's for the same image and settings, the lossy codecs included. `EncodeOptions { deflate: Deflate::Fast, .. }` swaps to rusty_zlib for about twice the deflate speed, with different bytes. Every size read from a file is checked against `Limits` before anything is allocated, and hostile input returns an error, never a panic. `Decoder::decode_part_into` writes straight into planes you own. The README has a table for migrating from `exr`. Published from the remade_ffmpeg_rs repository.
 
 ### `rusty_gif` (good fit)
 
@@ -485,13 +523,15 @@ WebP decode and encode, a performance and feature fork of image-webp.
 Decode, encode, transcode, mux and probe audio and video in Rust, with no FFmpeg C libraries (the library is named `rff` in code).
 
 - **Fit:** partial
-- **Status:** published (0.9.7 on 2026-11-28)
+- **Status:** published (0.9.15 on 2026-12-24)
 - **Link:** https://crates.io/crates/remade-ffmpeg
 - **Stands in for:** `ffmpeg-next`, `ffmpeg-sys-next`, `ffmpeg-the-third`, `rsmpeg`, `gstreamer`
 - **The established alternative:** `ffmpeg-next` binds the real FFmpeg C libraries and covers far more codecs and filters. remade-ffmpeg covers a subset, written in Rust; check its codec table before you switch.
-- **Before you rely on it:** Add it with `cargo add remade-ffmpeg`, never `cargo add rff` (a stranger's crate). The AV1/AVIF paths enable hand-written assembly by default, which needs `nasm` to build; turn that feature off for a build with no non-Rust toolchain (slower AV1, same output).
+- **Before you rely on it:** Add it with `cargo add remade-ffmpeg`, never `cargo add rff` (a stranger's crate). The AV1/AVIF paths enable hand-written assembly by default (feature `av1-asm`), which needs `nasm` to build; turn that feature off for a build with no non-Rust toolchain (slower AV1, same output). `h264-asm`, also on by default, turns on rusty_h264's assembly. Pre-1.0 and not yet independently audited: APIs and codec coverage still move.
 
-Code says `use rff::...`. The facade re-exports the core, codec and format crates and builds a wired `Engine`; the whole `rff-codec-*` / `rff-format-*` family is published and releases as one set. Take a single codec crate when you only need one format.
+Code says `use rff::...`. The facade re-exports the core, codec and format crates and builds a wired `Engine`; the whole `rff-codec-*` / `rff-format-*` family is published, mostly released as one set (a few codec crates, such as `rff-codec-h264`, carry their own version numbers). Take a single codec crate when you only need one format.
+
+The support crates released with the set: `rff-core` (frames, packets, formats, errors), `rff-io` (files, HTTP(S), UDP and RTP input; the `https` feature), `rff-filter` (scale, crop), `rff-resample` (sample-rate conversion), `rff-subtitle` (text-subtitle cue timing) and `rff-auth` (authentication with an mID verifier). Two more carry their own version numbers: `rff-targets` (what a file can be converted into) and `rff-server` (an HTTP API over the engine). The same repository publishes `rusty_exr`, `rusty_nvenc` and `rusty_nvpower` under their own names.
 
 ### `rff-cli` (partial fit)
 
@@ -603,6 +643,34 @@ MP3 decode (bit-exact against FFmpeg; MP1/MP2 too) and encode, in pure Rust. 1.x
 - **Measured:** On one x86-64 core, decode runs at about 800x real time and encode at about 120x; the decoder is 1.24x faster than FFmpeg's. *Method:* One core; see the README's method section. *Source:* README of rusty_mp3 1.2.2 on crates.io, read 2026-11-28
 - **The established alternative:** `symphonia` is the established pure-Rust decoder if you only need to read MP3. LAME is the reference encoder; compare encoder output on your material.
 
+### `rusty_nvenc` (partial fit)
+
+A pure-Rust front end to NVIDIA's NVENC hardware encoder: H.264, HEVC and AV1 on Linux and Windows, byte-identical to FFmpeg's nvenc encoders.
+
+- **Fit:** partial
+- **Status:** published (0.7.1 on 2026-12-24)
+- **Link:** https://crates.io/crates/rusty_nvenc
+- **Stands in for:** `nvidia-video-codec-sdk`, `nvenc`
+- **Measured:** Native Windows, 1920x1080: 0.59-0.76 of FFmpeg's wall time in every cell but one, and at parity for H.264 P4 with 2 B-frames, where the encoder engine is the limit. *Method:* RTX 4060 Laptop, driver 616.64, FFmpeg 9.1; whole process pinned to one logical CPU, arms in rotating order with an FFmpeg-against-FFmpeg null arm; bytes checked equal to FFmpeg's first. *Source:* README of rusty_nvenc 0.7.1 on crates.io, read 2026-12-24
+- **The established alternative:** FFmpeg's `h264_nvenc`, `hevc_nvenc` and `av1_nvenc` are the established route, through C.
+- **Before you rely on it:** Needs an NVIDIA GPU and driver (NVENC API 12.1: 530.41.03 or newer on Linux, 531.61 or newer on Windows); nothing falls back to software. AV1 needs an RTX 40 series GPU or later. The API is unstable in 0.x. The driver is NVIDIA's: this crate replaces the C layer above it, not the driver.
+
+No C headers, no bindgen, no `-sys` crate and no build script: the interface is hand-written `#[repr(C)]` Rust checked against the C header's layout, and the driver libraries are opened at run time. A machine without an NVIDIA GPU builds it, and loading reports a typed error. `unsafe` sits in five private modules behind a safe API, each block with a `// SAFETY:` comment; the library never sets a global allocator.
+
+On Windows, `Encoder::with_d3d11` reads Direct3D 11 textures where they are, with no copy and no CUDA. A program that captures the screen on a laptop with two GPUs should use it: the README measured that creating a CUDA context hides the other GPU's screens from the process. For light, steady loads, see `rusty_nvpower`. Published from the remade_ffmpeg_rs repository.
+
+### `rusty_nvpower` (partial fit)
+
+Keeps an NVIDIA GPU at full clocks while your program runs, so a hardware encoder at a light, steady load does not slow down several times.
+
+- **Fit:** partial
+- **Status:** published (0.1.0 on 2026-12-24)
+- **Link:** https://crates.io/crates/rusty_nvpower
+- **Measured:** 2560x1600 H.264 with NVENC at 30 fps: 11.8 ms per frame at 210 MHz with the driver default, 2.8 ms at 2,340 MHz with "prefer maximum performance". *Method:* Per-frame encode time after the first seconds, RTX 4060 Laptop, driver 616.64. *Source:* README of rusty_nvpower 0.1.0 on crates.io, read 2026-12-24
+- **Before you rely on it:** Windows x86-64 only; elsewhere it does nothing. Call `run_helper_if_asked()` first in `main` and set the mode before the first GPU device exists. The setting persists in the driver's profile for your executable's file name: call `remove()` from your uninstaller.
+
+It sets the driver's per-application "prefer maximum performance" power mode for the running executable through NVAPI, loaded at run time, with no `-sys` crate. The driver work runs in a short-lived copy of your program, because loading NVAPI into a process moves it to the NVIDIA GPU. It does nothing on battery, never overrides a mode the user chose, needs no administrator rights, and `RUSTY_NVPOWER=off` turns it off. Every call returns a `Result`; none is fatal. Published from the remade_ffmpeg_rs repository.
+
 ### `rusty_vorbis` (partial fit)
 
 Vorbis encode (psychoacoustic floor fit, coupling, rate-distortion residue VQ) and a fast decoder.
@@ -626,6 +694,18 @@ VP9 decode (bit-exact on all 315 libvpx conformance vectors) and encode.
 - **Measured:** Decoder bit-exact against all 315 official libvpx conformance vectors. *Method:* Official conformance vectors. *Source:* README of rusty_vp9 0.3.0 on crates.io, read 2026-11-28
 - **The established alternative:** libvpx (through `vpx-sys` bindings) is faster today; the README says this crate is currently slower than libvpx single-thread.
 - **Before you rely on it:** Slower than libvpx single-threaded.
+
+### `starfire-protocol` (not yet)
+
+A clean-room Rust wire layer for the Sunshine/GameStream game-streaming protocol: pairing crypto, XML envelopes and video FEC, shared by client and host.
+
+- **Fit:** not-yet
+- **Status:** published (0.0.3 on 2026-12-24)
+- **Link:** https://crates.io/crates/starfire-protocol
+- **The established alternative:** Moonlight is the established client for this protocol (C++, GPLv3).
+- **Before you rely on it:** Pre-release (0.0.x) with no README on crates.io; read the Starfire repository first. `cargo add starfire` installs a stranger's CLI tool. It depends on `rcgen` (with its default features) and `x509-parser` for the pairing certificates, so it pulls `ring`, which builds C and assembly: a build with it is not C-free, so state that in the PR.
+
+The protocol crate of Starfire, a game-streaming client for Sunshine hosts on Windows and macOS (Apache-2.0). The repository's clean-room policy: the protocol is reimplemented from the GameStream protocol and live-server observation only, never from Moonlight's GPLv3 source; contributors must not read it either. Its Reed-Solomon FEC is built on `rusty_erasure` and its XML on `rusty_xml-reader`.
 
 ## Storage
 
@@ -696,12 +776,19 @@ A one-line seam that installs rusty_alloc as the global allocator; the default f
 CSV reader with borrowed fields and limits for untrusted files, plus encoding detection, delimiter sniffing and quoting.
 
 - **Fit:** good
-- **Status:** published (0.1.0 on 2026-12-19)
+- **Status:** published (0.1.0 on 2026-12-24)
 - **Link:** https://crates.io/crates/rusty_csv
 - **Stands in for:** `csv`
-- **Measured:** 1.33-2.05x faster than the csv crate on borrowed fields and 1.08-1.46x on owned records. *Method:* Five files read by both, against csv 1.4.0, with a run of each crate against itself between 0.99x and 1.02x. *Source:* README of rusty_csv 0.1.0, read 2026-12-19
+- **Measured:** 1.33-2.05x faster than the csv crate on borrowed fields and 1.08-1.46x on owned records, faster in 10 of 10 rounds on every file; one allocation per owned record (up to 16 fields) against csv's three. *Method:* Five generated files of 134-268 MB read by both, against csv 1.4.0, one process per run pinned to one core, ABBA across 10 paired rounds, work counts checked equal; a run of rusty_csv against itself stayed between 0.99x and 1.02x. *Source:* README of rusty_csv 0.1.0 on crates.io, read 2026-12-24
+- **Measured:** Record splitting identical to Python's `csv` module and to pandas `read_csv` on 20,310 generated awkward inputs, apart from five listed, intentional differences. *Method:* Differential comparison of the split fields (never typing) against each reference. *Source:* README of rusty_csv 0.1.0 on crates.io, read 2026-12-24
 - **The established alternative:** `csv` is the established reader, with serde support and header handling that rusty_csv leaves to you.
-- **Before you rely on it:** No headers and no type inference. It keeps an unterminated quote as data where pandas raises an error. Pass your own `Limits` for anything a user uploads. gzip and Zstandard input are optional features.
+- **Before you rely on it:** No headers, no type inference and no serde. It keeps an unterminated quote, or an escape as the last byte, as data where pandas raises an error. Pass your own `Limits` for anything a user uploads. gzip and Zstandard input are optional features.
+
+`Reader` reads `&[u8]` and `StrReader` reads `&str`; `read_owned` gives a record you can keep. `decode_text` handles a BOM, UTF-16 and a Windows-1252/1256 fallback, and `sniff_delimiter` picks comma, semicolon or tab.
+
+To reproduce pandas' splitting, set `Dialect`'s `delimiter`, `quote`, `doublequote` and `escape` to what you pass pandas, and `blank_lines: BlankLines::SkipWhitespace` for its default `skip_blank_lines=True`. pandas pads ragged rows to the widest row; rusty_csv does not.
+
+The `gzip` (rusty_zlib) and `zstd` (rusty_zstd) features read compressed input, off by default. `decompress_auto` detects the format by magic bytes or extension and stops a decompression bomb at the byte limit. The default build has no dependencies and no `unsafe`, and every feature set builds for wasm32.
 
 ### `rusty_expressions` (good fit)
 
@@ -724,7 +811,7 @@ serde_json, forked and made faster: the same API, the same output bytes, the sam
 - **Stands in for:** `serde_json`, `simd-json`, `sonic-rs`
 - **Measured:** 1.21-1.23x on string-heavy stringify, 1.21x on key-heavy struct parse, 1.26x on typed streams over a reader, 1.89x on RawValue over a reader; parity to about 1.05x elsewhere. *Method:* Each net of the ~19% instantiation bias of comparing two builds of the same crate. *Source:* README of rusty_json_turbo 0.3.3 on crates.io, read 2026-11-28
 - **The established alternative:** `serde_json` itself is the established crate; `simd-json` and `sonic-rs` are faster parsers with different APIs.
-- **Before you rely on it:** Install it as a `[patch.crates-io]` table pointing at the fork's git release tag, never as a renamed dependency; then run `cargo update -p serde_json` and check `cargo tree -i serde_json` names the fork. `newinternet check` verifies all of this.
+- **Before you rely on it:** Install it as a `[patch.crates-io]` table pointing at one of the fork's own release tags, `rusty_json_turbo-v<x.y.z>`, never as a renamed dependency and never at one of its `v1.0.<n>` tags, which mirror upstream serde_json and hold no shim; then run `cargo update -p serde_json` and check that `cargo tree -i serde_json` names that tag and `Cargo.lock` has a `rusty_json_turbo` package. `newinternet check` verifies all of this.
 
 ### `rusty_time-api` (partial fit)
 
@@ -742,11 +829,20 @@ Trustworthy time: the typed ops of rusty_time, a pure-Rust NTPv4 + NTS client an
 WireGuard in pure Rust: a tunnel for Linux, and an engine you can embed, with post-quantum keys between two of its own.
 
 - **Fit:** not-yet
-- **Status:** published (0.2.0 on 2026-12-19)
+- **Status:** published (0.2.3 on 2026-12-24)
 - **Link:** https://crates.io/crates/rusty_wires
-- **Measured:** One TCP stream level with the kernel's WireGuard (313-328 against 317-321 Mbit/s); four streams sent 21% slower. *Method:* Two dual-core Arm Cortex-A53 routers over their own 5 GHz link, four runs of 30 s each, before post-quantum keys were added. *Source:* README of rusty_wires, read 2026-12-19
-- **The established alternative:** The Linux kernel's WireGuard is the reviewed, established choice. `boringtun` is an established Rust implementation.
-- **Before you rely on it:** Experimental: its own README says not to protect anything with it yet, and nobody outside has reviewed it. To embed a tunnel use `rusty_wires_engine`; the protocol alone is `rusty_wires_proto`. `wg-quick` uses the kernel's WireGuard wherever that is loaded, so check `rusty-wires status`.
+- **Measured:** Byte-exact with wireguard-go on 300 handshakes, 100 cookie exchanges and 3,000 packets, in both roles. *Method:* A corpus made by unmodified wireguard-go, checked on x86-64 and on 64-bit Arm in an emulator. *Source:* README of rusty_wires 0.2.3 on crates.io, read 2026-12-24
+- **Measured:** One TCP stream level with the kernel's WireGuard (313-328 against 317-321 Mbit/s); four streams received at the kernel's speed and sent 21% slower. *Method:* Two dual-core Arm Cortex-A53 routers over their own 5 GHz link, four runs of 30 s each in one sitting, 17 December 2026, on the last build before post-quantum keys were added (with them, four streams ran at the same speed). *Source:* README of rusty_wires 0.2.3 on crates.io, read 2026-12-24
+- **The established alternative:** The Linux kernel's WireGuard is the reviewed, established choice, and wireguard-go is the other reference implementation. `boringtun` is an established Rust implementation.
+- **Before you rely on it:** Experimental: its own README says not to protect anything with it yet, and nobody outside has reviewed it. The post-quantum message format may change before 1.0. To embed a tunnel use `rusty_wires_engine`; the protocol alone is `rusty_wires_proto`. `wg-quick` uses the kernel's WireGuard wherever that is loaded, so check `rusty-wires status`.
+
+`cargo install rusty_wires` gives the Linux program `rusty-wires`: run `rusty-wires wg0`, then set it up with the real `wg`, or use `rusty-wires wg ...`. As a library, start at `rusty_wires_engine`: it owns no socket, interface, clock or thread; you give it packets and the time, and it says what to send.
+
+The family, all from the same repository: `rusty_wires_proto` (messages, handshake, sessions, cookies, replay window; `no_std`, no `unsafe`), `rusty_wires_kernels` (ChaCha20-Poly1305, X25519, BLAKE2s), `rusty_wires_engine` (peers, timers, key changes, roaming), `rusty_wires_conf` (configuration files and the control protocol), `rusty_wires_tun` (the Linux interface and sockets) and `rusty_wires_pq` (the post-quantum key agreement, ML-KEM-1024 with P-384).
+
+**Post-quantum.** Two rusty_wires agree on a second key inside the tunnel and reconnect with it as the pre-shared key. The default, `prefer`, can be forced down to an ordinary tunnel by someone who drops packets, so where you own both ends, use `require` (`--post-quantum require`, or `RUSTY_WIRES_POST_QUANTUM` for `wg-quick`). Peers are still identified by X25519: this protects traffic recorded today, not a tunnel set up after a quantum computer exists. `rusty-wires status` says which peers are protected.
+
+**Traps.** `wg-quick` uses a userspace program only where the kernel's WireGuard module is missing; where the module is loaded, it uses that and says nothing, and nothing is post-quantum. Start `rusty-wires wg0` yourself. Never read or port the Linux kernel's WireGuard source into it: that is GPL-2.0.
 
 ### `rusty_xml` (good fit)
 

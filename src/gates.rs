@@ -987,9 +987,9 @@ fn house_json(ctx: &Ctx) -> Outcome {
             issues.extend(graph_note(ctx));
             // Without the graph, the lockfile still says what was resolved.
             if let Some(lock) = lock_packages(&ctx.p.root) {
-                let from_fork = lock.iter().any(|(name, src)| {
-                    name == "serde_json" && src.to_lowercase().contains(&fork)
-                });
+                let from_fork = lock
+                    .iter()
+                    .any(|(name, src)| name == "serde_json" && src.to_lowercase().contains(&fork));
                 if from_fork && !lock.iter().any(|(name, _)| name == fork_package) {
                     issues.push(ctx.issue(
                         level,

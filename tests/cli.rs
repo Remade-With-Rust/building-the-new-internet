@@ -367,7 +367,12 @@ fn json_patch_fixture(name: &str, pin: &str, lock_ref: &str, fork_package: bool)
 fn a_patch_at_a_mirrored_upstream_tag_warns_and_strict_fails() {
     // The fork's `v1.0.<n>` tags hold upstream serde_json: the source names
     // the fork, but no rusty_json_turbo package is built.
-    let f = json_patch_fixture("json-mirror-tag", "tag = \"v1.0.151\"", "tag=v1.0.151", false);
+    let f = json_patch_fixture(
+        "json-mirror-tag",
+        "tag = \"v1.0.151\"",
+        "tag=v1.0.151",
+        false,
+    );
     let (_, v) = f.json(&["--no-graph"]);
     assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
     let text = v.to_string();
@@ -395,7 +400,10 @@ fn a_patch_at_a_mirrored_upstream_tag_warns_and_strict_fails() {
     assert_eq!(status(&v, "house-json"), "warn", "{v:#}");
     let text = v.to_string();
     assert!(text.contains("no `rusty_json_turbo` package"), "{v:#}");
-    assert!(!text.contains("not one of the fork's release tags"), "{v:#}");
+    assert!(
+        !text.contains("not one of the fork's release tags"),
+        "{v:#}"
+    );
 }
 
 #[test]

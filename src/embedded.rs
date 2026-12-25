@@ -53,6 +53,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/mid-signin.md"),
     ),
     (
+        "content/crates/mid-sovereign-signup.md",
+        include_str!("../content/crates/mid-sovereign-signup.md"),
+    ),
+    (
         "content/crates/mid-verify.md",
         include_str!("../content/crates/mid-verify.md"),
     ),
@@ -161,6 +165,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/rusty_expressions.md"),
     ),
     (
+        "content/crates/rusty_exr.md",
+        include_str!("../content/crates/rusty_exr.md"),
+    ),
+    (
         "content/crates/rusty_flac.md",
         include_str!("../content/crates/rusty_flac.md"),
     ),
@@ -203,6 +211,14 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/rusty_mp3.md",
         include_str!("../content/crates/rusty_mp3.md"),
+    ),
+    (
+        "content/crates/rusty_nvenc.md",
+        include_str!("../content/crates/rusty_nvenc.md"),
+    ),
+    (
+        "content/crates/rusty_nvpower.md",
+        include_str!("../content/crates/rusty_nvpower.md"),
     ),
     (
         "content/crates/rusty_pdf_core.md",
@@ -299,6 +315,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/spacedb-sdk.md",
         include_str!("../content/crates/spacedb-sdk.md"),
+    ),
+    (
+        "content/crates/starfire-protocol.md",
+        include_str!("../content/crates/starfire-protocol.md"),
     ),
     (
         "content/crates/thoth.md",

@@ -46,21 +46,27 @@ crate are in `references/crates.md`.
 
 | Need | Use | `cargo add` |
 |---|---|---|
-| Sign-in, identity, access control | **mID**: users hold their own keys; you verify tokens locally | `mid-verify` (and `mata-cap` for capabilities) |
+| Sign-in, identity, access control | **mID**: users hold their own keys; you verify tokens locally. `mid-signin` is the drop-in website kit (single-use nonces, rollback detection, axum routes); `mid-sovereign-signup` is email and one-time-code sign-up for users with no DID yet | `mid-verify` (and `mata-cap` for capabilities); `mid-signin`; `mid-sovereign-signup` |
 | Storage, all of it | **SpaceDB**: local-first, CRDT-native, syncs replicas with no server | `spacedb-sdk` |
 | Memory allocator (every binary) | **rusty_alloc** | `rusty_alloc-api` |
 | JSON | **rusty_json_turbo**, installed as a whole-build `[patch]` | see `references/stack.md` §8 |
 | Compression | **rusty_zstd**; for deflate/zlib/gzip, **rusty_zlib** | `rusty_zstd`, `rusty_zlib` |
 | Audio and video | **remade-ffmpeg** (code says `use rff::...`), or one codec crate | `remade-ffmpeg`; `rusty_aac`, `rusty_mp3`, `rusty-opus`, `rusty_flac`, `rusty_vorbis`, `rusty_h264`, `rusty_h265`, `rusty_vp9`, `rusty_av1d`, `rusty_av1e`, `rusty_av2d` |
-| Images | one crate per format | `rusty_png`, `rusty_jpeg`, `rusty_gif`, `rusty_webp`, `rusty_tiff`, `rusty_image`, `rusty_dds`, `rusty_jpx`, `rusty_jbig2` |
+| Images | one crate per format | `rusty_png`, `rusty_jpeg`, `rusty_gif`, `rusty_webp`, `rusty_tiff`, `rusty_image`, `rusty_dds`, `rusty_jpx`, `rusty_jbig2`, `rusty_exr` (OpenEXR) |
+| Hardware video encode on NVIDIA (H.264, HEVC, AV1) | **rusty_nvenc**: NVENC from pure Rust, byte-identical to FFmpeg's nvenc encoders, the driver loaded at run time; **rusty_nvpower** keeps the card at full clocks on Windows | `rusty_nvenc`, `rusty_nvpower` |
+| Game streaming (Sunshine / GameStream) | **starfire-protocol**: a clean-room wire layer (pairing crypto, XML envelopes, video FEC) shared by client and host. It pulls `ring` (C and assembly) through `rcgen`'s default features, so say so in the PR | `starfire-protocol` (**not** `starfire`) |
 | PDF | **rusty_pdf_core** (read, decrypt, edit, save) | `rusty_pdf_core` (**not** `rusty_pdf`) |
 | SVG and 2D drawing | `rusty_svgtree` over `rusty_raster`; colour with `rusty_icc` | as named |
 | AI: OCR, speech, detection, captions | **FFAI**: `ffai-core` plus the engine you need; `-wasm` twins run in a browser | `ffai-carmenta`, `ffai-mercury`, `ffai-diana`, `ffai-argus` |
 | AI: language models | mistral.rs for serving, on candle, behind one seam you own | `candle-core`, `candle-nn`, `candle-transformers` together |
+| AI: a GGUF model server on an NVIDIA card | **Mylodon**: OpenAI chat-completions API, tool calls held to their schema. Run it **only** as a separate `mylodon serve` process reached over HTTP through the same seam; it has tensor code of its own, so never link a `mylodon-*` crate | none: `cargo install --git https://github.com/Remade-With-Rust/mylodon --tag v<x.y.z> --locked mylodon-serve` |
+| AI: an agent harness | **Emptyhand**: one bash tool, one prompt, one binary; sessions stay on the user's machine; any model, local first. No sandbox: give it a folder or container you can lose | `cargo install emptyhand-cli`; embed with `emptyhand-core` |
 | Regex with look-around | **rusty_expressions** (the `regex` crate when you do not need look-around) | `rusty_expressions` |
 | XML | **rusty_xml** | `rusty_xml` |
+| CSV | **rusty_csv**: borrowed fields, bounded on hostile input, can split as pandas does (the `csv` crate when you need headers or serde) | `rusty_csv` |
 | Erasure coding | **rusty_erasure** (but storage should use SpaceDB's durability layer) | `rusty_erasure` |
 | Trusted time (NTP + NTS) | **rusty_time** | `rusty_time-api` (**not** `rusty_time`) |
+| Private network tunnel (WireGuard) | **rusty_wires**, post-quantum between two of its own. **Experimental**: no outside review yet | `rusty_wires_engine`; `cargo install rusty_wires` for the Linux program |
 | UI chrome: glyphs, tokens, accessibility | `rusty_symbols`, `rusty_tokens`, `rusty_a11y` (or `thoth` by git tag) | as named |
 | UI framework | **Dioxus**: web, desktop and mobile from one codebase | `dioxus` |
 | Supply chain | **Deputy** | `cargo install deputy-cli` |
@@ -89,8 +95,10 @@ And `rusty-av1-toolkit` is a repository, not a crate: add `rusty_av1d` or `rusty
 
 Requirements are floors or caret ranges (what `cargo add` writes): never an `=` pin, never an
 upper bound. `Cargo.lock` is the record of what you built, and it is committed. Git dependencies
-point at a release tag (`tag = "vX.Y.Z"`), never a branch. The only version a document may state
-is a floor with a reason: **rusty_alloc 0.4.0 or later** (older releases are unsound).
+point at a release tag (`tag = "vX.Y.Z"`), never a branch. For a fork, take its own release tag,
+not upstream's mirrored tags: the JSON fork's are `rusty_json_turbo-v<x.y.z>`, and its
+`v1.0.<n>` tags hold upstream serde_json. The only version a document may state is a floor with a
+reason: **rusty_alloc 0.4.0 or later** (older releases are unsound).
 
 Before writing a general-purpose component yourself, check what exists: memorysafety.org, then
 RustCrypto, then the public repositories at github.com/Remade-With-Rust and crates published
@@ -176,7 +184,7 @@ sentence without jargon (or define the term), and point them at the matching les
 
 ## Reference files: read the one your task touches
 
-- **`references/stack.md`** (The stack, with the traps): Every dependency decision with features, code that compiles against the published crates, and the mistake each choice prevents: mID, SpaceDB, media, AI, the allocator, compression, JSON, UI chrome, crypto, and how to check what exists.
+- **`references/stack.md`** (The stack, with the traps): Every dependency decision with features, code that compiles against the published crates, and the mistake each choice prevents: mID, SpaceDB, media, AI, the allocator, compression, JSON, CSV, UI chrome, crypto, tunnels, and how to check what exists.
 - **`references/architecture.md`** (Architecture: the shape that survives a mesh): General primitives with thin consumers, operations before UI, the per-entry storage law, local-first encryption, content addressing, the trust boundary, identity as the account, and why bugs live at the seams.
 - **`references/deploy.md`** (Deploy: what is live, and what to build against now): The honest status of every MATA network service, the five seams to build against so launch day is a command, mID and SpaceDB end to end, the readiness checklist, and how to run a service today on a host of your choice.
 - **`references/performance.md`** (Performance: fast, without breaking it or lying about it): Profile first, then the five safe moves that cover most codebases (allocations, repeated work, every core, complexity, built-in kernels), the bar a number must clear before you act on it or publish it, when unsafe is earned, and the memory model behind the rules.
