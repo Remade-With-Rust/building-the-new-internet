@@ -2,6 +2,9 @@
 //! copy of the skill, the Cursor rule and `src/embedded.rs` is produced from
 //! `content/` and `templates/` by [`expected`]. The drift test compares these
 //! against the files on disk; `UPDATE_GENERATED=1 cargo test` rewrites them.
+//!
+//! One skill is written by hand instead: [`AUDIT_SKILL_DIR`]. Its source is the
+//! folder itself, and only the plugin's copy of it is generated.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -10,6 +13,10 @@ use crate::content::{self, Fit, GateKind};
 
 pub const SKILL_DIR: &str = "skills/building-the-new-internet";
 pub const PLUGIN_SKILL_DIR: &str = "plugin/skills/building-the-new-internet";
+/// The security audit skill, edited in place. It needs its scripts and
+/// templates beside it, so it does not come from `content/`.
+pub const AUDIT_SKILL_DIR: &str = "skills/use-protection-please";
+pub const PLUGIN_AUDIT_SKILL_DIR: &str = "plugin/skills/use-protection-please";
 pub const CURSOR_RULE: &str = ".cursor/rules/building-the-new-internet.mdc";
 pub const EMBEDDED_RS: &str = "src/embedded.rs";
 
@@ -308,7 +315,12 @@ fn cursor_rule(files: &[(String, String)]) -> String {
 /// Compare `expected` with disk. With `write`, fix the differences and return them.
 pub fn sync(root: &Path, write: bool) -> Vec<String> {
     let files = source_files(root);
-    let want = expected(&files);
+    let mut want = expected(&files);
+    let mut audit = Vec::new();
+    collect(root, &root.join(AUDIT_SKILL_DIR), &mut audit);
+    for (rel, text) in audit {
+        want.insert(format!("plugin/{rel}"), text);
+    }
     let mut drift = Vec::new();
     for (rel, text) in &want {
         let path = root.join(rel);
@@ -326,7 +338,7 @@ pub fn sync(root: &Path, write: bool) -> Vec<String> {
         }
     }
     // files in the generated skill folders that the content no longer produces
-    for dir in [SKILL_DIR, PLUGIN_SKILL_DIR] {
+    for dir in [SKILL_DIR, PLUGIN_SKILL_DIR, PLUGIN_AUDIT_SKILL_DIR] {
         let mut on_disk = Vec::new();
         collect(root, &root.join(dir), &mut on_disk);
         for (rel, _) in on_disk {

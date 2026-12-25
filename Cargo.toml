@@ -36,4 +36,4 @@ all = { level = "warn", priority = -1 }
 # The house JSON fork, whole-graph (the playbook's json gate checks this table).
 # Its library is still named `serde_json`, so no `use` line changes.
 [patch.crates-io]
-serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "v1.0.151" }
+serde_json = { git = "https://github.com/Remade-With-Rust/rusty_json_turbo", tag = "rusty_json_turbo-v0.3.3" }

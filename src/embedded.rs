@@ -13,6 +13,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/deputy-cli.md"),
     ),
     (
+        "content/crates/emptyhand-cli.md",
+        include_str!("../content/crates/emptyhand-cli.md"),
+    ),
+    (
         "content/crates/ffai-argus.md",
         include_str!("../content/crates/ffai-argus.md"),
     ),
@@ -49,8 +53,16 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/mid-signin.md"),
     ),
     (
+        "content/crates/mid-sovereign-signup.md",
+        include_str!("../content/crates/mid-sovereign-signup.md"),
+    ),
+    (
         "content/crates/mid-verify.md",
         include_str!("../content/crates/mid-verify.md"),
+    ),
+    (
+        "content/crates/mylodon.md",
+        include_str!("../content/crates/mylodon.md"),
     ),
     (
         "content/crates/remade-ffmpeg.md",
@@ -101,6 +113,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/rusty_av2f.md"),
     ),
     (
+        "content/crates/rusty_csv.md",
+        include_str!("../content/crates/rusty_csv.md"),
+    ),
+    (
         "content/crates/rusty_dds.md",
         include_str!("../content/crates/rusty_dds.md"),
     ),
@@ -149,6 +165,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/rusty_expressions.md"),
     ),
     (
+        "content/crates/rusty_exr.md",
+        include_str!("../content/crates/rusty_exr.md"),
+    ),
+    (
         "content/crates/rusty_flac.md",
         include_str!("../content/crates/rusty_flac.md"),
     ),
@@ -191,6 +211,14 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/rusty_mp3.md",
         include_str!("../content/crates/rusty_mp3.md"),
+    ),
+    (
+        "content/crates/rusty_nvenc.md",
+        include_str!("../content/crates/rusty_nvenc.md"),
+    ),
+    (
+        "content/crates/rusty_nvpower.md",
+        include_str!("../content/crates/rusty_nvpower.md"),
     ),
     (
         "content/crates/rusty_pdf_core.md",
@@ -269,6 +297,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/rusty_webp.md"),
     ),
     (
+        "content/crates/rusty_wires.md",
+        include_str!("../content/crates/rusty_wires.md"),
+    ),
+    (
         "content/crates/rusty_xml.md",
         include_str!("../content/crates/rusty_xml.md"),
     ),
@@ -283,6 +315,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/spacedb-sdk.md",
         include_str!("../content/crates/spacedb-sdk.md"),
+    ),
+    (
+        "content/crates/starfire-protocol.md",
+        include_str!("../content/crates/starfire-protocol.md"),
     ),
     (
         "content/crates/thoth.md",
@@ -421,6 +457,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/gates/NI114-no-panics-on-user-paths.md"),
     ),
     (
+        "content/gates/NI115-screens-work-for-people.md",
+        include_str!("../content/gates/NI115-screens-work-for-people.md"),
+    ),
+    (
         "content/learn/first-app/01-make-your-first-app.md",
         include_str!("../content/learn/first-app/01-make-your-first-app.md"),
     ),
@@ -467,6 +507,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/playbook/deploy.md",
         include_str!("../content/playbook/deploy.md"),
+    ),
+    (
+        "content/playbook/design.md",
+        include_str!("../content/playbook/design.md"),
     ),
     (
         "content/playbook/performance.md",

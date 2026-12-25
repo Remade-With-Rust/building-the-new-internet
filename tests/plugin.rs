@@ -1,4 +1,4 @@
-//! The plugin ships exactly the skill in `skills/`, at the crate's version.
+//! The plugin ships exactly the skills in `skills/`, at the crate's version.
 
 use std::path::{Path, PathBuf};
 
@@ -23,23 +23,34 @@ fn files(dir: &Path, base: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+const SKILLS: [&str; 2] = ["building-the-new-internet", "use-protection-please"];
+
 #[test]
-fn the_plugin_ships_the_same_skill() {
-    let skills = root().join("skills/building-the-new-internet");
-    let plugin = root().join("plugin/skills/building-the-new-internet");
+fn the_plugin_ships_the_same_skills() {
+    for name in SKILLS {
+        same_skill(name);
+    }
+}
+
+fn same_skill(name: &str) {
+    let skills = root().join(format!("skills/{name}"));
+    let plugin = root().join(format!("plugin/skills/{name}"));
     let (mut a, mut b) = (Vec::new(), Vec::new());
     files(&skills, &skills, &mut a);
     files(&plugin, &plugin, &mut b);
     a.sort();
     b.sort();
-    assert_eq!(a, b, "plugin/skills and skills list different files");
+    assert_eq!(
+        a, b,
+        "plugin/skills/{name} and skills/{name} list different files"
+    );
     assert!(a.iter().any(|p| p.ends_with("SKILL.md")));
     for rel in a {
         let rel = rel.to_string_lossy().replace('\\', "/");
         assert_eq!(
-            read(&format!("plugin/skills/building-the-new-internet/{rel}")),
-            read(&format!("skills/building-the-new-internet/{rel}")),
-            "plugin/skills/building-the-new-internet/{rel} differs from skills/"
+            read(&format!("plugin/skills/{name}/{rel}")),
+            read(&format!("skills/{name}/{rel}")),
+            "plugin/skills/{name}/{rel} differs from skills/"
         );
     }
 }
@@ -68,14 +79,16 @@ fn the_marketplaces_point_at_the_plugin() {
 }
 
 #[test]
-fn the_skill_has_agent_skill_front_matter() {
-    let skill = read("skills/building-the-new-internet/SKILL.md");
-    assert!(skill.starts_with("---\nname: building-the-new-internet\ndescription: >-\n"));
-    let end = skill[4..].find("\n---\n").expect("front matter closes");
-    assert!(
-        end < 1200,
-        "the description should stay short enough to load cheaply"
-    );
+fn the_skills_have_agent_skill_front_matter() {
+    for name in SKILLS {
+        let skill = read(&format!("skills/{name}/SKILL.md"));
+        assert!(skill.starts_with(&format!("---\nname: {name}\ndescription: >-\n")));
+        let end = skill[4..].find("\n---\n").expect("front matter closes");
+        assert!(
+            end < 1200,
+            "{name}: the description should stay short enough to load cheaply"
+        );
+    }
 }
 
 #[test]

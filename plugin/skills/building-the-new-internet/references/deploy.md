@@ -124,7 +124,8 @@ Rules this recipe earned:
 - [ ] No `-sys` crate, `protoc`, CMake or system C library in the tree
 - [ ] `#[global_allocator]` exactly once per binary, never in a library
 - [ ] Dependencies vaulted and scanned (Deputy)
-- [ ] JSON goes through rusty_json_turbo as a workspace `[patch]`, verified with `cargo tree`
+- [ ] JSON goes through rusty_json_turbo as a workspace `[patch]` at a `rusty_json_turbo-v<x.y.z>`
+      tag, verified with `cargo tree` and a `rusty_json_turbo` package in `Cargo.lock`
 
 **Shape**
 - [ ] Every capability is an operation callable by a CLI, a test and an agent

@@ -19,11 +19,11 @@ Choices made so far, with reasons. Each one can be revisited.
 | C1 | `content/` is the single source; front matter is TOML between `+++`. | One parser (`toml`) for everything; no YAML dependency. |
 | C2 | Generated files are checked by a drift test; `UPDATE_GENERATED=1 cargo test` rewrites them. | Same mechanism as rust-anything's plugin test, extended to every generated file. Nothing generated is edited by hand. |
 | C3 | Content and templates are embedded in the binary through a generated `src/embedded.rs` of `include_str!` lines, not a build script. | `cargo install` works from the published crate with no build-time file walking, and the list is reviewable. |
-| C4 | The catalogue lists only crates published on crates.io from Remade-With-Rust repositories, or public repositories there used by tag. | Users must be able to `cargo add` or clone everything listed. Each was checked against the crates.io API and `gh repo list` on 2026-11-28. |
+| C4 | The catalogue lists only crates published on crates.io from Remade-With-Rust repositories, or public repositories there used by tag. | Users must be able to `cargo add` or clone everything listed. Each was checked against the crates.io API and `gh repo list` on 2026-11-28; rusty_csv, rusty_wires, Emptyhand and Mylodon were added on 2026-12-19, once public; rusty_exr, rusty_nvenc, rusty_nvpower, starfire-protocol and mid-sovereign-signup on 2026-12-24. |
 | C5 | Catalogue numbers come only from the crate's own public README or description, with method and source; where the house crate is slower, the entry says so. | The terms on which rust-anything accepted these crates; also the playbook's own honesty gate. |
 | C6 | Families (`rff-*`, `spacedb-*` layers, `ffai-*` support crates, `rusty_esp_*` and `rusty_rtos_*` sub-crates, `deputy-*`, `mid-*`/`kms-*` internals) are listed through their front-door crate, with the rest named in its body. | Over two hundred published crates is not a catalogue anyone can read. |
 | C7 | Deploy statuses are copied from the network's service catalogue (identity Available; hosting, edge-functions, object-storage, cdn, bandwidth, dns, managed-db Preview; containers, gpu-compute, source-control Planned). The deploy command line and resource SDK are described as not yet public. | Never ship a claim ahead of the catalogue. |
-| C8 | Design tooling from the internal playbook is not in the public edition; the UI page keeps the public, crate-based rules and general design principles. | It depends on tools that are not publicly released. |
+| C8 | The design page names the Freehold tools and how to drive them, and says they are alpha. Until 2026-12-19 they were left out. | They now have public repositories and downloads, so a reader can use what the page describes. |
 
 ## The check
 
@@ -45,7 +45,7 @@ Choices made so far, with reasons. Each one can be revisited.
 | # | Decision | Reason |
 | --- | --- | --- |
 | F1 | The binary runs on `rusty_alloc_api::RustyAlloc`, declared once in `src/main.rs`. | House rule; the check enforces it on this repository. |
-| F2 | serde_json is patched to rusty_json_turbo at a release tag, and our own requirement is `"1"`. | A newer requirement than the fork's tag makes cargo ignore the patch with only a warning; the check caught exactly this while the repository was being built. |
+| F2 | serde_json is patched to rusty_json_turbo at one of the fork's own release tags (`rusty_json_turbo-v0.3.3`), and our own requirement is `"1"`. | A newer requirement than the fork's tag makes cargo ignore the patch with only a warning; the check caught exactly this while the repository was being built. Until 2026-12-24 the patch was at `v1.0.151`, one of the fork's mirrored upstream tags, which holds upstream serde_json with no shim: `Cargo.lock` had no `rusty_json_turbo` package, and the check passed it. It now warns on both. |
 | F3 | Dependencies are clap, serde, serde_json, toml, semver and rusty_alloc-api. | All pass `newinternet check`, including `--wasm` for the library. |
 | F4 | Templates use only the standard library and rusty_alloc-api. | They pass every gate the moment they are created, and build fast for a first lesson. |
 

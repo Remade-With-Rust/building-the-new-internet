@@ -1,7 +1,7 @@
 +++
-title = "UI: Dioxus, the chrome crates, and a design that does not look generated"
+title = "UI: Dioxus and the chrome crates"
 order = 7
-summary = "One codebase for web, desktop and mobile with Dioxus 0.7 and its expensive footguns, the glyph/token/accessibility crates to take before the first component, the staged-progress pattern, and the design rules that keep a screen from looking AI-generated."
+summary = "One codebase for web, desktop and mobile with Dioxus 0.7 and its expensive footguns, the glyph/token/accessibility crates to take before the first component, and the staged-progress pattern."
 +++
 
 One codebase across web, desktop (Windows, macOS, Linux) and mobile (iOS, Android).
@@ -97,18 +97,12 @@ diagnostic. `Signal` is `Copy`: capture it into the spawned task by value and `.
 - **Closing a dialog from a task:** write the global signal directly instead of threading an
   event handler into the task.
 
-## 5. A design that does not look generated
+## 5. Give it a design
 
-Screens built quickly with AI tools tend to share the same tells: purple gradients, glows,
-gradient text, emoji used as icons, "New" badges with sparkles, and uneven spacing. Before a
-screen ships:
-
-- Pick a direction from the product itself (who uses it, where, for what), not from a template.
-- Fix spacing first: one spacing scale, applied everywhere.
-- Colour from tokens (`rusty_tokens` overrides), never hex literals scattered in RSX.
-- Icons from `rusty_symbols` or drawn SVG, never emoji as labels.
-- One rich, memorable visual per screen, with quiet chrome around it.
-- Plain, specific words on buttons and empty states.
+Colour from `rusty_tokens` overrides, never hex values scattered in RSX; icons from
+`rusty_symbols` or drawn SVG, never emoji as labels. For everything else, read `design.md`: how to
+pick a direction from the product, the order to fix things in, motion, and the checks that make a
+screen work for everyone.
 
 ## 6. The UI is a client, not the boundary
 

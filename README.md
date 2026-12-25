@@ -3,7 +3,7 @@
 Build apps that keep people's data on their own devices, sign them in without passwords, and run
 on machines nobody owns centrally. In Rust, with your AI coding tool doing the typing.
 
-This repository is the front door for building on the MATA network. It gives you four things:
+This repository is the front door for building on the MATA network. It gives you five things:
 
 - **A playbook your AI can read.** An Agent Skill (and Claude, Codex and Cursor packaging) with
   the house stack and rules, so the code your AI writes fits the network from the first line.
@@ -12,6 +12,8 @@ This repository is the front door for building on the MATA network. It gives you
 - **A catalogue of pure-Rust crates**, each with an honest fit rating, a measured number with its
   method, and the established alternative named fairly.
 - **Tutorials** for people who build ideas with AI tools and are new to Rust.
+- **A design page** that helps you and your AI make screens that look like yours, and that
+  everyone can use.
 
 ## What you can build
 
@@ -37,6 +39,17 @@ You need Rust first: <https://rustup.rs>. Then give your AI the playbook:
 - **Cursor**: copy `.cursor/rules/building-the-new-internet.mdc` into your project's
   `.cursor/rules/`
 - **Any tool that reads Agent Skills**: copy `skills/building-the-new-internet/`
+
+### The security audit: use-protection-please
+
+The plugin installs a second skill beside the playbook. **use-protection-please** has your AI
+measure each crate against 41 hardening gates, plus 14 compliance gates when a framework such as
+SOC 2 or GDPR applies. It writes a plan file with evidence for every gate and renders the result
+as a table in your README. A gate nobody checked stays `Incomplete`.
+
+Any tool that reads Agent Skills can use it too: copy `skills/use-protection-please/`, then ask
+your AI to "run use-protection-please on this repo". The renderer needs Python 3.8 or newer and
+the evidence script needs PowerShell; neither installs anything.
 
 ## Sixty seconds
 
@@ -76,7 +89,7 @@ and no library choosing one; the house serde_json fork resolved across the whole
 from the resolved graph, so a stale lockfile cannot hide); no database client or connection
 string; every `unsafe` block with a `// SAFETY:` comment; no exact pins or upper bounds; git
 dependencies at release tags; and, with `--wasm`, every library building for
-`wasm32-unknown-unknown`. Fourteen more need a person and are printed as a checklist. The full
+`wasm32-unknown-unknown`. Fifteen more need a person and are printed as a checklist. The full
 list is [`skills/building-the-new-internet/references/gates.md`](skills/building-the-new-internet/references/gates.md).
 
 A project can state an exception with its reason in `Cargo.toml`; the check reports it instead
@@ -139,7 +152,8 @@ the date checked. Some examples, including where the house crate is behind:
 
 ```
 content/      the single source: playbook, crate catalogue, gates, lessons
-skills/       the Agent Skill, generated from content/
+skills/       the Agent Skills: building-the-new-internet, generated from content/,
+              and use-protection-please, edited in place
 plugin/       Claude and Codex packaging (a test keeps it identical to skills/)
 src/          the newinternet CLI
 templates/    starter apps (cli, service)
@@ -152,5 +166,6 @@ copy, the Cursor rule and the CLI's embedded data. See [CONTRIBUTING.md](CONTRIB
 
 ## Licence
 
-MIT OR Apache-2.0, at your option. "Rust" refers to the programming language; this project is not
+MIT OR Apache-2.0, at your option. Parts of the design page are adapted from
+[unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky under CC BY 4.0, as that page says. "Rust" refers to the programming language; this project is not
 affiliated with the Rust Foundation.
