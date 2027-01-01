@@ -10,7 +10,7 @@ First version.
   `content/` and kept in sync by tests.
 - The `use-protection-please` skill: a static security audit against 41 hardening gates and 14
   compliance gates, with a plan file per crate and a status table in the README.
-- A catalogue of 80 house crates with fit ratings, sourced measurements and fair alternatives.
+- A catalogue of 83 house crates with fit ratings, sourced measurements and fair alternatives.
 - `newinternet check` with 18 mechanical gates (one opt-in) and 15 manual ones; human, JSON
   (`newinternet/check@1`) and SARIF 2.1.0 output.
 - `newinternet swap`, `crates`, `gates`, `learn` (list, show, check), `new` (`cli` and
@@ -27,3 +27,7 @@ First version.
   starfire-protocol and mid-sovereign-signup, Mylodon refreshed to v0.2.0, and every public
   repository named in stack §8. The JSON recipe now patches at the fork's own
   `rusty_json_turbo-v<x.y.z>` tags; its `v1.0.<n>` tags hold upstream serde_json.
+- The 2027-01-01 update: catalogue pages for rusty_bincode, ffai-minerva and rusty_ternary; a playbook
+  section on binary encoding and one on templates you did not write; stricter post-quantum rules (P-256,
+  X25519 and Ed25519 count as weak now, both halves of a pair stay, SLH-DSA beside the pair on
+  long-lived roots, post-quantum TLS without aws-lc, the iroh traps); the public repositories re-listed.

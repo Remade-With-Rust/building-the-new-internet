@@ -50,6 +50,7 @@ crate are in `references/crates.md`.
 | Storage, all of it | **SpaceDB**: local-first, CRDT-native, syncs replicas with no server | `spacedb-sdk` |
 | Memory allocator (every binary) | **rusty_alloc** | `rusty_alloc-api` |
 | JSON | **rusty_json_turbo**, installed as a whole-build `[patch]` | see `references/stack.md` §8 |
+| Binary encoding between your own programs (frames, caches, stored records) | **rusty_bincode**: bincode's format, maintained; never on a public API, those get JSON | `rusty_bincode` |
 | Compression | **rusty_zstd**; for deflate/zlib/gzip, **rusty_zlib** | `rusty_zstd`, `rusty_zlib` |
 | Audio and video | **remade-ffmpeg** (code says `use rff::...`), or one codec crate | `remade-ffmpeg`; `rusty_aac`, `rusty_mp3`, `rusty-opus`, `rusty_flac`, `rusty_vorbis`, `rusty_h264`, `rusty_h265`, `rusty_vp9`, `rusty_av1d`, `rusty_av1e`, `rusty_av2d` |
 | Images | one crate per format | `rusty_png`, `rusty_jpeg`, `rusty_gif`, `rusty_webp`, `rusty_tiff`, `rusty_image`, `rusty_dds`, `rusty_jpx`, `rusty_jbig2`, `rusty_exr` (OpenEXR) |
@@ -60,6 +61,7 @@ crate are in `references/crates.md`.
 | AI: OCR, speech, detection, captions | **FFAI**: `ffai-core` plus the engine you need; `-wasm` twins run in a browser | `ffai-carmenta`, `ffai-mercury`, `ffai-diana`, `ffai-argus` |
 | AI: language models | mistral.rs for serving, on candle, behind one seam you own | `candle-core`, `candle-nn`, `candle-transformers` together |
 | AI: a GGUF model server on an NVIDIA card | **Mylodon**: OpenAI chat-completions API, tool calls held to their schema. Run it **only** as a separate `mylodon serve` process reached over HTTP through the same seam; it has tensor code of its own, so never link a `mylodon-*` crate | none: `cargo install --git https://github.com/Remade-With-Rust/mylodon --tag v<x.y.z> --locked mylodon-serve` |
+| AI: a ternary (BitNet b1.58) model on a CPU or in a browser | **Minerva**, on **rusty_ternary** (the weight format); its server answers llama-server's `/completion` API | `ffai-minerva` (programs: `cargo install ffai-minerva`) |
 | AI: an agent harness | **Emptyhand**: one bash tool, one prompt, one binary; sessions stay on the user's machine; any model, local first. No sandbox: give it a folder or container you can lose | `cargo install emptyhand-cli`; embed with `emptyhand-core` |
 | Regex with look-around | **rusty_expressions** (the `regex` crate when you do not need look-around) | `rusty_expressions` |
 | XML | **rusty_xml** | `rusty_xml` |
@@ -71,7 +73,7 @@ crate are in `references/crates.md`.
 | UI framework | **Dioxus**: web, desktop and mobile from one codebase | `dioxus` |
 | Supply chain | **Deputy** | `cargo install deputy-cli` |
 | Crypto | **RustCrypto** (Argon2id, AES-256-GCM); `ring`/`aws-lc-rs` only with a stated reason | per primitive |
-| Post-quantum (CNSA 2.0) | **ML-KEM-1024** for key establishment (hybrid with P-384 during the transition), **ML-DSA-87** for every signature including firmware, SHA-384, TLS 1.3 | `ml-kem`, `ml-dsa`, `p384`, behind one seam crate |
+| Post-quantum (CNSA 2.0) | **ML-KEM-1024 with P-384** for key establishment and **ML-DSA-87 with ES384** for every signature including firmware, both halves kept; **SLH-DSA** beside them on long-lived roots; SHA-384; TLS 1.3 with a post-quantum group first. P-256, X25519 and Ed25519 count as weak now | `ml-kem`, `ml-dsa`, `slh-dsa`, `p384`, behind one seam crate |
 | TLS and system tools | memorysafety.org projects: rustls, sudo-rs | per tool |
 
 ### 1.1 Seven crates.io names belong to someone else
@@ -170,8 +172,12 @@ list and prints the rest as a checklist. The full gate list is `references/gates
 - [ ] New `unsafe` has a `// SAFETY:` comment, a safe wrapper, a safe twin it is tested against,
       and passes Miri.
 - [ ] Secrets: Argon2id-derived keys, AES-256-GCM at rest, never sent to a remote model.
-- [ ] New key establishment or signatures follow CNSA 2.0 (ML-KEM-1024, ML-DSA-87, SHA-384),
-      hybrid during the transition, with nothing new on X25519, Ed25519, P-256 or BLS12-381.
+- [ ] New key establishment or signatures follow CNSA 2.0 (ML-KEM-1024 with P-384, ML-DSA-87 with
+      ES384, SHA-384), both halves kept, with nothing new on X25519, Ed25519, P-256 or BLS12-381.
+- [ ] TLS and iroh endpoints offer a post-quantum group first: no bare rustls `ring`
+      `default_provider()`, no iroh `Builder::empty()` (`references/stack.md` §8).
+- [ ] Binary formats: a version or tag byte in front of what is stored, and a limit when decoding
+      input from others.
 - [ ] Tests written and run, against the real deployment shape.
 - [ ] No `unwrap()` on a path a user can reach; no "temporary" shim; no TODO left as the fix.
 
