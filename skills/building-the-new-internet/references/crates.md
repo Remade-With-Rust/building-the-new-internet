@@ -83,6 +83,21 @@ Speech recognition (Whisper-class) and text-to-speech (VITS/Piper-class) (Mercur
 - **The established alternative:** `whisper-rs` binds whisper.cpp (C++), the most used local Whisper runtime.
 - **Before you rely on it:** These run on candle. Native candle builds have pulled a C regex engine (onig_sys) through the `tokenizers` crate; run `newinternet check` on your build rather than assuming none. `ffai-mercury-wasm` runs speech recognition in a browser.
 
+### `ffai-minerva` (partial fit)
+
+Minerva: runs ternary (BitNet b1.58) language models on an ordinary CPU, a phone or in a browser tab. Pure Rust, no GPU.
+
+- **Fit:** partial
+- **Status:** published (0.2.0 on 2027-01-01)
+- **Link:** https://crates.io/crates/ffai-minerva
+- **Measured:** Fed through bitnet.cpp's own server, 189 of 192 of its tokens agree; the other three are near-ties, with a probability gap of 0.011 at most. *Method:* Comparison with the reference implementation, as its README describes. *Source:* README of ffai-minerva 0.2.0 on crates.io, read 2027-01-01
+- **The established alternative:** Microsoft's bitnet.cpp is the reference for these models, and llama.cpp runs far more kinds of model.
+- **Before you rely on it:** Ternary models in the I2_S GGUF format only. For other models use the language-model seam of playbook stack section 4.
+
+`cargo install ffai-minerva` gives `minerva` (chat, generate) and `minerva-server`, which takes llama-server's flags and answers its `/completion` API, streaming included. `cargo add ffai-minerva` gives the library. It samples with a seed (temperature, top-k, top-p, min-p), takes LoRA adapters in llama.cpp's GGUF format, reports log probabilities, and gives the same tokens for the same file on every device.
+
+The weight format underneath is its own crate, `rusty_ternary`.
+
 ### `mylodon` (partial fit)
 
 Mylodon: a GGUF model server for NVIDIA cards with an OpenAI-compatible API. No C toolchain, Python or CUDA toolkit to build it.
@@ -99,6 +114,18 @@ Mylodon: a GGUF model server for NVIDIA cards with an OpenAI-compatible API. No 
 Run it as its own process, `mylodon serve model.gguf --port 8080`, and talk to it over its OpenAI chat-completions API: streaming, tool calls held to the tool's schema by its grammar, JSON-schema output, several chats at once, and every batched reply the same bits as that reply generated alone. The first start after installing takes a minute or more while the NVIDIA driver compiles the kernels for the card. Emptyhand runs on it as its local model server. MIT OR Apache-2.0.
 
 v0.2.0 also reads the input word table of models with separate input and output tables on the card as the file holds it (Qwen3-8B Q4_K_M: about 1.2 GB less host memory, 350 MB more card memory), and keeps it in host memory where the card has no room.
+
+### `rusty_ternary` (good fit)
+
+The ternary (BitNet b1.58) weight format: quantising, 2-bit packing, a strict GGUF reader and reference kernels.
+
+- **Fit:** good
+- **Status:** published (0.1.1 on 2027-01-01)
+- **Link:** https://crates.io/crates/rusty_ternary
+- **Measured:** Unpacking and repacking Microsoft's published bitnet-b1.58-2B-4T GGUF reproduces its bytes. *Method:* Round trip of the published file, as its README states. *Source:* README of rusty_ternary 0.1.1 on crates.io, read 2027-01-01
+- **Before you rely on it:** The format, not an engine: its kernels are scalar on purpose, as the definition faster ones are checked against. To run a model use `ffai-minerva`. Needs Rust 1.95.
+
+Four modules: `quant` (weights to -1, 0 or +1 with one scale per tensor, and 8-bit activations), `i2s` (the 2-bit packing in bitnet.cpp's files), `gguf` (a strict reader) and `kernel` (the integer products). No dependencies and no `unsafe`. MIT OR Apache-2.0.
 
 ## Devices and firmware (ESP32, FreeRTOS)
 
@@ -343,7 +370,7 @@ Verify a "Sign in with mID" token on your server, entirely locally: no network c
 
 The relying-party half of mID. It runs four checks on a token: the genesis self-signature (the DID *is* the public key), the roster chain, head-roster membership of the signing device, and the ES256 signature with audience, nonce, issue time and expiry. Your server stores three small things per user: the nonce it issued (single use), the genesis hash it saw first, and the highest roster version seen.
 
-Related crates from the same repository: `mid-issuer` (the wallet side that mints tokens), `mid-types` (the wire types), `mid-signer` (the device-signing seam), `kms-client` / `kms-verifier` / `kms-types` (sovereign-auth envelopes). `mata-ecdsa` is a P-256 verify-only path with a precomputed generator table; it has no signing entry point, because the table is variable-time. For a website, `mid-signin` wraps this verifier with the stateful parts (single-use nonces, first-sight anchoring, rollback detection) and axum routes. For users without a did:mata yet, `mid-sovereign-signup` does email and one-time-code sign-up. Lesson: `newinternet learn show sign-in-01`.
+Related crates from the same repository: `mid-issuer` (the wallet side that mints tokens), `mid-types` (the wire types), `mid-signer` (the device-signing seam), `kms-client` / `kms-verifier` / `kms-types` (sovereign-auth envelopes). `mata-ecdsa` verifies existing P-256 signatures with a precomputed generator table; from 0.1.2 it also has a separate constant-time module for secret keys. For a website, `mid-signin` wraps this verifier with the stateful parts (single-use nonces, first-sight anchoring, rollback detection) and axum routes. For users without a did:mata yet, `mid-sovereign-signup` does email and one-time-code sign-up. Lesson: `newinternet learn show sign-in-01`.
 
 ## Images, documents and graphics
 
@@ -770,6 +797,25 @@ A one-line seam that installs rusty_alloc as the global allocator; the default f
 - **Status:** published (0.1.6 on 2026-11-28)
 - **Link:** https://crates.io/crates/rusty_alloc_default
 - **Before you rely on it:** Linking it installs an allocator: if your binary declares its own, turn off the `rusty-alloc` default feature of whatever pulls this in.
+
+### `rusty_bincode` (good fit)
+
+Compact binary encoding in bincode's format, for data between your own programs: derive macros or serde, no_std.
+
+- **Fit:** good
+- **Status:** published (0.3.0 on 2027-01-01)
+- **Link:** https://crates.io/crates/rusty_bincode
+- **Stands in for:** `bincode`, `oxicode`
+- **Measured:** Against bincode 1.3.3 through serde: 1.70x fewer instructions to encode and 1.78x fewer to decode. bincode 1.3.3 is ahead on decoding small float structs (by 17%) and one small message (by 10%). *Method:* Geometric mean over seven workloads, instructions of one call under callgrind, x86-64 Linux, default release profile, every program proven to read and write the same bytes. Lists of numbers and bytes lift the mean; ordinary structs gain less. Instructions, not time. *Source:* README of rusty_bincode 0.3.0, read 2027-01-01
+- **Measured:** Against bincode 2.0.1 with derive macros: 2.19x fewer instructions to encode and 1.79x fewer to decode; bincode is 1% ahead on encoding one block of bytes. *Method:* Same run, in the variable-width format that is bincode 2's default. *Source:* README of rusty_bincode 0.3.0, read 2027-01-01
+- **The established alternative:** `postcard` is the usual choice on small chips and has a written format specification. For anything a browser or a third party reads, use JSON.
+- **Before you rely on it:** A fork of oxicode, not a rewrite, and new: 0.3.0 is its first release. The format has no field names and no version, so changing a type breaks older readers. Through serde, a field left out by `skip_serializing_if` is an error, and `tag`, `untagged` and `flatten` cannot work. A few standard library types differ from bincode 2; its README lists them.
+
+bincode is no longer developed; this crate keeps its format alive. `config::standard()` writes what bincode 2 writes by default, `config::legacy()` what bincode 1 writes, so data you already stored stays readable. `MIGRATION.md` in its repository has the steps from bincode 1, bincode 2 and oxicode.
+
+Use it for frames between your own programs, caches and stored records, never for a public API. Put a version or tag byte in front of anything you store, and decode what somebody else wrote with a limit: `config::standard().with_limit::<N>()`. `encode_into_vec` writes behind what a buffer already holds, which saves a copy when you put a tag or a length in front.
+
+Features: `serde`, `checksum` (CRC-32), `compression-lz4` and `compression-zstd`, `async-tokio`. Rust 1.81 or later, 1.85 for compression and tokio. Apache-2.0.
 
 ### `rusty_csv` (good fit)
 

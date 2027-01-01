@@ -208,6 +208,12 @@ never link its `mylodon-*` crates into a deliverable. `emptyhand-cli` is an agen
 runs against a local model or a hosted one. It gives the model a shell with no approval prompt, so
 run it in a folder or container you can afford to lose.
 
+**Ternary models need no card.** `ffai-minerva` runs BitNet b1.58 models, whose weights are only -1,
+0 or +1, on an ordinary CPU and in a browser, and gives the same tokens for the same file on every
+device. `minerva-server` answers llama-server's `/completion` API, so it fits behind the same seam.
+The weight format is its own crate, `rusty_ternary`. An adapter belongs to the base model it was
+trained on: ship the two together.
+
 **State the C caveats; never paper over them.** candle's `cuda` and `metal` features pull
 CUDA/Metal tooling, a knowing exception. And native candle builds have pulled `onig_sys` (a C
 regex engine) through the `tokenizers` crate, so never claim "no C" for a candle build without
@@ -332,14 +338,20 @@ curve public key (P-256, P-384, Ed25519, X25519, BLS12-381) and factors RSA. Any
 such a key today can be recorded now and opened later. A signature can only be forged once the
 machine exists. So key establishment moves first, and signatures second.
 
+**Treat P-256, X25519 and Ed25519 as weak today**, not from some later cutover. In December 2026 the
+NSA asked for the move to be accelerated. So the classical half of every pair is P-384, both halves
+stay (the post-quantum code is young, and a break of one half then opens nothing), and long-lived
+roots get a third signature that does not rest on lattices.
+
 | Job | Use | During the transition | Never, in new code |
 |---|---|---|---|
 | Key establishment (envelopes, sealed messages, key wraps) | **ML-KEM-1024** (`ml-kem`) | A hybrid with ECDH P-384 in HPKE (the `MLKEM1024-P384` KEM of draft-ietf-hpke-pq), HKDF-SHA-384, AES-256-GCM | X25519, P-256 ECDH, ML-KEM-768 or X-Wing (secure, but not CNSA 2.0), RSA key transport |
-| Signatures | **ML-DSA-87** (`ml-dsa`), with a distinct context string per use | ML-DSA-87 beside the existing classical signature, both required, until every verifier requires ML-DSA-87 | Ed25519, P-256 ECDSA, RSA-2048, FN-DSA (its signing uses floating point) |
+| Signatures | **ML-DSA-87** (`ml-dsa`), with a distinct context string per use | ML-DSA-87 **and** ECDSA P-384 (ES384), both required, kept as a pair. An existing P-256 signature is something you still read, never something you write beside the new one | Ed25519, P-256 ECDSA, RSA-2048, FN-DSA (its signing uses floating point) |
 | Software and firmware signing | **ML-DSA-87**, which CNSA 2.0 approves "in any use case, including signing firmware and software" | Verify with two independent implementations (RustCrypto `ml-dsa` and `aws-lc-rs`) and accept only if both agree. LMS (`lms-signature`, SP 800-208; SHA-256/192 recommended) is also allowed, but its keys are stateful: a key restored from a backup can sign with a one-time key twice | Ed25519 alone |
+| Long-lived roots (a release key, the start of an identity) | The pair above **and SLH-DSA-SHA2-256s** (`slh-dsa`), all required. CNSA 2.0 does not list SLH-DSA; here it is an addition, never a replacement | Keep these signers offline | SLH-DSA on anything signed often: it is slow, and a signature is 29,792 bytes |
 | Threshold secrets and recovery | **Shamir** secret sharing, each share sealed with the hybrid KEM | | Pairing-based (BLS12-381) threshold encryption |
 | Hashing in new formats | **SHA-384 or SHA-512**, HKDF-SHA-384, HMAC-SHA-384 | | SHA-256 in a new signed format |
-| TLS | **TLS 1.3 only**, rustls with the **aws-lc** provider, the `MLKEM1024` group; a hybrid where one is needed, per RFC 10024 | Classical or smaller hybrid groups only for peers not yet upgraded, removed at cutover | TLS 1.2, P-256 or X25519 on their own, finite-field DH. rustls's `ring` provider has no ML-KEM |
+| TLS | **TLS 1.3 only**, the `MLKEM1024` group or a P-384 hybrid per RFC 10024, listed first | `X25519MLKEM768` for peers that offer nothing better: not CNSA 2.0, but far better than a classical group | TLS 1.2, P-256 or X25519 on their own, finite-field DH, and rustls's bare `ring::default_provider()`: it has no post-quantum group, and is deprecated since rustls 0.23.48 for that reason |
 | Classical interim (CNSA 1.0) | P-384, RSA-3072, SHA-384, AES-256 | Roots of trust and certificates: P-384 or RSA-3072 | P-256, RSA-2048, AES-128 |
 
 The sizes are what break first:
@@ -349,15 +361,17 @@ The sizes are what break first:
 | ML-KEM-1024 | 1,568 B | 1,568 B ciphertext |
 | ML-KEM-1024 + P-384 hybrid | 1,665 B | 1,665 B |
 | ML-DSA-87 | 2,592 B | 4,627 B, about 6.2 KB in base64 |
+| ML-DSA-87 + ES384 pair | 2,689 B | 4,723 B |
+| SLH-DSA-SHA2-256s | 64 B | 29,792 B |
 
 The rules:
 
 1. **Confidentiality first.** Move anything that seals a long-lived secret to the hybrid KEM
    before starting on signatures. If every key derives from one root secret, protect every path
    that carries that root first.
-2. **Hybrid until audited.** The RustCrypto post-quantum crates state that they have not been
-   independently audited. Pair ML-KEM-1024 with P-384, and verify ML-DSA-87 with a second
-   implementation, until that changes. Both choices stay CNSA-compliant.
+2. **Hybrid, and stay hybrid.** The RustCrypto post-quantum crates state that they have not been
+   independently audited. Pair ML-KEM-1024 with P-384 and ML-DSA-87 with ES384, and verify
+   ML-DSA-87 with a second implementation. Do not plan a step that drops the P-384 half.
 3. **One seam crate.** Application code never calls `ml-kem` or `ml-dsa` directly. One library
    crate owns the primitives, the HPKE construction, and the key-derivation labels, with the
    labels frozen in a test vector file.
@@ -370,12 +384,20 @@ The rules:
 6. **Use the published construction.** Never invent a combiner or a parameter set. Follow the
    RFC or draft, and cross-test against an independent implementation (`hpke-rs` has the
    `MlKem1024P384` HPKE KEM).
-7. **`aws-lc-rs` has a stated reason here.** rustls's post-quantum key exchange lives in its
-   aws-lc provider, and aws-lc is the second ML-DSA implementation. Everything else stays
-   RustCrypto. No liboqs.
+7. **A post-quantum TLS group does not need aws-lc.** rustls's own groups live in its aws-lc
+   provider, but a provider is a list of key-exchange groups and you can put one in front. iroh
+   does: its QUIC crate `noq-proto` has a pure-Rust `X25519MLKEM768` on RustCrypto's `ml-kem`.
+   `aws-lc-rs` keeps one stated reason, as the second ML-DSA implementation. No liboqs. Some
+   clients build their own TLS and ignore the provider your program installed, so check what is
+   negotiated.
 8. **Measure what is left.** Count the negotiated TLS group, the envelope versions and the
    signature types at every endpoint. A cutover is finished when the classical-only count is
    zero. The advisory calls this live detection of residual weak cryptography.
+9. **iroh: 1.7 or later.** Its default feature `tls-ring-ml-kem` negotiates `X25519MLKEM768`. Two
+   traps: `Builder::empty()` sets no crypto provider, compiles, and then fails at run time (start
+   from `presets::Minimal`); and with `default-features = false` you must list `tls-ring-ml-kem`
+   yourself. Endpoint ids are still Ed25519, so where it matters, authenticate the peer in your own
+   protocol too.
 
 ### Regex, XML, CSV, erasure coding, time
 
@@ -409,6 +431,25 @@ and wasm32 with every feature.
   default. `decompress_auto` detects by magic bytes or extension and stops a decompression bomb at
   the byte limit.
 - **No headers, no type inference, no serde.** Those belong to the caller.
+
+### Binary encoding: rusty_bincode
+
+Repository: github.com/Remade-With-Rust/rusty_bincode. `cargo add rusty_bincode`, with
+`--features serde` for serde types.
+
+For frames between your own programs, caches and stored records. **Not for a public API:** browsers
+and third parties get JSON. It continues bincode, which is no longer developed, in the same format:
+`config::standard()` is bincode 2's default and `config::legacy()` is bincode 1's, so stored data
+stays readable. It is a fork of oxicode; from either, follow `MIGRATION.md` in its repository and
+try it on real stored data before you switch.
+
+- **The format goes by position.** Every field must be written: a field left out by
+  `skip_serializing_if` is an error, and `#[serde(tag)]`, `untagged`, `flatten` and
+  `serde_json::Value` cannot work. A type that is JSON outside and binary inside needs a second form
+  for the binary side.
+- **There is no version in the bytes.** Adding, removing or reordering a field breaks older readers.
+  Put a version or tag byte in front of anything you store or send between versions of your app.
+- **Decode other people's bytes with a limit:** `config::standard().with_limit::<N>()`.
 
 ### JSON: rusty_json_turbo, installed by patch
 
@@ -457,6 +498,16 @@ backend, so an SSH client or server builds with no ring, no aws-lc and no C. The
 `rustcrypto-backend` and has no release tag yet, which collides with the tag-only rule. Ask for a
 tag before depending on it; until one exists, a `rev` pin needs its reason stated in the PR.
 
+### Templates you did not write: the minijinja fork
+
+Upstream `minijinja` is fine for templates you wrote. A template from a file you did not write (a chat
+template inside a downloaded model, a user's theme) can double a string until memory runs out, and
+upstream's fuel does not stop that, because it counts instructions and not bytes.
+github.com/Remade-With-Rust/minijinja adds `set_size_limit`, a limit per thread, and `overflowed()`,
+which tells you a render was cut short; never use such a result. Take it as a `[patch.crates-io]` so
+every copy in your build gets it. Like russh it has no release tag of ours yet (branch
+`v2.24-size-limit`), so a `rev` pin needs its reason in the PR.
+
 ### Tunnels: rusty_wires (experimental)
 
 Repository: github.com/Remade-With-Rust/rusty_wires, published as seven crates. MIT OR Apache-2.0.
@@ -503,13 +554,13 @@ reaches production. Stand it up before your first production build.
 
 ### What exists: check before you build
 
-The public repositories on 2026-12-24 (93). The list moves; re-check it.
+The public repositories on 2027-01-01 (97). The list moves; re-check it.
 
 - Infrastructure: `mid`, `sovereign-id` (JavaScript), `spacedb`, `rusty_alloc`,
   `rusty_alloc_default`, `deputy`, `rusty_json_turbo` (the serde_json fork), `rusty_zstd`,
   `rusty_zlib` (the zlib-rs fork), `rusty_erasure`, `rusty_time`, `rusty_expressions`,
   `rusty_xml`, `mata-oem-sidecar`.
-- Data and documents: `rusty_csv`, `rusty_pdf` (the crate is `rusty_pdf_core`).
+- Data and documents: `rusty_bincode` (bincode's format, a fork of oxicode), `rusty_csv`, `rusty_pdf` (the crate is `rusty_pdf_core`).
 - Media: `remade_ffmpeg_rs`, `rusty_png`, `rusty_jpeg`, `rusty_gif`, `rusty_flac`, `rusty-opus`,
   `rusty_h264`, `rusty_h265`, `rusty_av2d`, `rusty_av2f`, `rusty-av1-toolkit` (publishes
   `rusty_av1d` and `rusty_av1e`), `rusty_dds`.
@@ -518,7 +569,8 @@ The public repositories on 2026-12-24 (93). The list moves; re-check it.
   `rusty_jbig2`, `rusty_image`, `rusty_icc`, `rusty_svgtree`, `rusty_raster`, `rusty_exr`,
   `rusty_nvenc`, `rusty_nvpower`.
 - AI: `FFAI`, `mercury`, `carmenta`, `diana`, `argus`, `emptyhand` (the agent harness), `mylodon`
-  (a GGUF model server for NVIDIA GPUs).
+  (a GGUF model server for NVIDIA GPUs), `rusty_ternary` (the BitNet b1.58 weight format;
+  `ffai-minerva`, which runs such models, is published from `FFAI`).
 - UI chrome: `thoth`, `rusty_symbols`, `rusty_tokens`, `rusty_a11y`.
 - Networking and streaming: `rusty_wires` (WireGuard), `starfire` (a Sunshine/GameStream client;
   the crate is `starfire-protocol`, which pulls `ring`, C and assembly, through `rcgen`'s default
@@ -529,7 +581,7 @@ The public repositories on 2026-12-24 (93). The list moves; re-check it.
   `kairos` and the `rusty_rtos_*` family (FreeRTOS remade): `rusty_rtos_core` (the shared
   vocabulary: ticks, priorities, handles, the port and heap seams), `rusty_rtos_kernel`,
   `rusty_rtos_port`, `rusty_rtos_heap`, `rusty_rtos_backoff`, `rusty_rtos_json`,
-  `rusty_rtos_mqtt`, `rusty_rtos_sntp`, `rusty_rtos-capi` (the FreeRTOS C ABI) and `rusty_rtos_demo` (the
+  `rusty_rtos_mqtt`, `rusty_rtos_sntp`, `rusty_rtos-capi` (the FreeRTOS C ABI), `rusty_rtos_control` and `rusty_rtos_demo` (the
   FreeRTOS standard demo tasks, remade as the conformance corpus).
 - Apps: the Freehold desktop apps, pure Rust, each with a CLI and MCP: `freehold-docs` (word
   processor), `freehold-grid` (spreadsheet), `freehold-deck` (slides), `freehold-pdf`,
@@ -544,6 +596,7 @@ The public repositories on 2026-12-24 (93). The list moves; re-check it.
 - Forks: `candle`, `serde`, `tokenizers` (Oniguruma swapped for `rusty_expressions`), `russh`
   (RustCrypto backend), `minijinja` (a per-thread size limit, so an untrusted template cannot
   exhaust memory).
+- Not part of the stack: `space-sdk-turbocharged`, an unofficial fork of a game's telemetry viewer.
 - This playbook: `building-the-new-internet` (the `newinternet` crate), and `.github`.
 
 ```sh

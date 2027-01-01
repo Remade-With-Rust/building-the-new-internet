@@ -37,6 +37,10 @@ pub const FILES: &[(&str, &str)] = &[
         include_str!("../content/crates/ffai-mercury.md"),
     ),
     (
+        "content/crates/ffai-minerva.md",
+        include_str!("../content/crates/ffai-minerva.md"),
+    ),
+    (
         "content/crates/mata-cap.md",
         include_str!("../content/crates/mata-cap.md"),
     ),
@@ -111,6 +115,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/rusty_av2f.md",
         include_str!("../content/crates/rusty_av2f.md"),
+    ),
+    (
+        "content/crates/rusty_bincode.md",
+        include_str!("../content/crates/rusty_bincode.md"),
     ),
     (
         "content/crates/rusty_csv.md",
@@ -271,6 +279,10 @@ pub const FILES: &[(&str, &str)] = &[
     (
         "content/crates/rusty_symbols.md",
         include_str!("../content/crates/rusty_symbols.md"),
+    ),
+    (
+        "content/crates/rusty_ternary.md",
+        include_str!("../content/crates/rusty_ternary.md"),
     ),
     (
         "content/crates/rusty_tiff.md",
